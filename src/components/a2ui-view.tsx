@@ -1,3 +1,4 @@
+import { surfaceMessages } from '../lib/a2ui/action';
 import { renderMarkdown } from '@a2ui/markdown-it';
 import { A2uiSurface, MarkdownContext, type ReactComponentImplementation } from '@a2ui/react/v0_9';
 import {
@@ -41,7 +42,7 @@ function SurfaceContent({
       runtime.current = {
         processor: new MessageProcessor<ReactComponentImplementation>([shadcnCatalog], (action) => {
           const surface = runtime.current?.processor.model.surfacesMap.get(action.surfaceId);
-          const snapshot = [...(runtime.current?.applied ?? [])];
+          const snapshot = surfaceMessages(runtime.current?.applied ?? [], action.surfaceId);
           if (surface)
             snapshot.push({
               version: 'v0.9',
@@ -71,7 +72,10 @@ function SurfaceContent({
       current.applied = messages.slice();
       refresh();
     } catch {
-      setError('界面数据无法渲染，请让助手重新生成。');
+      processor.dispose();
+      runtime.current = null;
+      setView({ surfaces: [], generation });
+      setError('界面加载失败，请重新生成');
     }
     return () => {
       created.unsubscribe();
@@ -106,7 +110,7 @@ export function A2uiView(props: {
   onAction: (action: A2uiClientAction, snapshot: unknown[]) => void;
 }) {
   return (
-    <RenderBoundary>
+    <RenderBoundary resetKey={props.messages}>
       <SurfaceContent {...props} />
     </RenderBoundary>
   );

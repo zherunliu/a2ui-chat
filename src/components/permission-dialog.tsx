@@ -9,18 +9,18 @@ export function PermissionDialog({
   onDecision,
 }: {
   request: PermissionRequest;
-  onDecision: (id: string, approved: boolean, scope?: 'once' | 'task') => Promise<void>;
+  onDecision: (id: string, approved: boolean) => Promise<void>;
 }) {
   const submitting = useRef(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function decide(approved: boolean, scope: 'once' | 'task' = 'once') {
+  async function decide(approved: boolean) {
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
     try {
-      await onDecision(request.id, approved, scope);
+      await onDecision(request.id, approved);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '无法提交授权，请重试。');
     } finally {
@@ -44,13 +44,9 @@ export function PermissionDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            {request.mode === 'terminal'
-              ? '终端执行权限'
-              : request.mode === 'browser'
-                ? '浏览器读取权限'
-                : '本机读取权限'}
+            {request.mode === 'browser' ? '浏览器读取权限' : '本机读取权限'}
           </DialogTitle>
-          <DialogDescription>应用权限请求 · 等待你的决定</DialogDescription>
+          <DialogDescription>等待授权</DialogDescription>
         </DialogHeader>
         <div inert={busy} aria-busy={busy}>
           <Suspense fallback={<p>正在加载授权界面…</p>}>
@@ -59,8 +55,6 @@ export function PermissionDialog({
               onAction={(action) => {
                 if (action.surfaceId !== request.surfaceId) return;
                 if (action.name === 'allow') void decide(true);
-                if (action.name === 'allow_task' && request.mode === 'terminal')
-                  void decide(true, 'task');
                 if (action.name === 'deny') void decide(false);
               }}
             />

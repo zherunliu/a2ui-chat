@@ -1,3 +1,4 @@
+import { a2uiActionSchema } from './a2ui-action';
 import { z } from 'zod';
 import { permissionSchema } from './permission';
 import { localReadSchema } from './local-read';
@@ -52,13 +53,19 @@ export const modelMessageSchema = z.object({
 export const chatRequestSchema = z
   .object({
     messages: z.array(modelMessageSchema).min(1).max(100),
+    action: a2uiActionSchema.optional(),
     surfaceId: z.string().min(1).max(200).optional(),
     surface: z.array(z.unknown()).max(500).optional(),
   })
   .superRefine((value, ctx) => {
+    if (value.action && value.action.surfaceId !== value.surfaceId)
+      ctx.addIssue({ code: 'custom', message: 'Action surface does not match the snapshot.' });
     if (value.messages.at(-1)?.role !== 'user')
       ctx.addIssue({ code: 'custom', message: 'Last message must be from the user.' });
-    if (Boolean(value.surfaceId) !== Boolean(value.surface))
+    if (
+      Boolean(value.surfaceId) !== Boolean(value.surface) ||
+      Boolean(value.action) !== Boolean(value.surface)
+    )
       ctx.addIssue({
         code: 'custom',
         message: 'Surface ID and snapshot must be supplied together.',

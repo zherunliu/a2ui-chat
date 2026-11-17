@@ -1,3 +1,4 @@
+import { replaceSurfaceMessages } from './a2ui/action';
 import { toolContext } from '../../shared/tool-context';
 import { MAX_AGENT_CALLS } from '../../shared/agent';
 import { z } from 'zod';
@@ -57,7 +58,7 @@ export function loadSessions(storage: Pick<Storage, 'getItem'>) {
       for (const message of session.messages) {
         if (message.status === 'streaming') {
           message.status = 'stopped';
-          message.notices = [...(message.notices ?? []), '上次回复未完成，可重新生成。'];
+          message.notices = [...(message.notices ?? []), '回复未完成，可重新生成'];
         }
       }
     return { ...data, storageError: '', writable: true };
@@ -66,7 +67,7 @@ export function loadSessions(storage: Pick<Storage, 'getItem'>) {
     return {
       activeId: initial.id,
       sessions: [initial],
-      storageError: '本地记录无法读取，原数据未被覆盖。本次对话暂不自动保存。',
+      storageError: '历史记录读取失败',
       writable: false,
     };
   }
@@ -108,7 +109,14 @@ export function historyBefore(messages: Message[], index: number): Message[] {
             parsed.success && parsed.data.createSurface.surfaceId === snapshot.action.surfaceId
           );
         })
-          ? { ...item, a2ui: snapshot.surface }
+          ? {
+              ...item,
+              a2ui: replaceSurfaceMessages(
+                item.a2ui ?? [],
+                snapshot.action.surfaceId,
+                snapshot.surface,
+              ),
+            }
           : item,
       );
     } catch {

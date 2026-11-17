@@ -136,3 +136,76 @@ test('catalog validation rejects unknown components, missing fields, cycles and 
   ];
   assert.equal(validateBlock(JSON.stringify(update), 'test', previous).error, undefined);
 });
+
+test('literal A2UI tags and escaped quotes in JSON strings survive every chunk boundary', () => {
+  const messages = formExample();
+  const data = messages[2].updateDataModel!;
+  data.value = { topic: 'Literal </a2ui-json> and "quoted" \\ text', minutes: '30' };
+  const json = JSON.stringify(messages);
+  const reply = `Before<a2ui-json>${json}</a2ui-json>After`;
+  for (let index = 0; index <= reply.length; index++) {
+    const filter = createA2uiStreamFilter();
+    const first = filter.push(reply.slice(0, index));
+    const second = filter.push(reply.slice(index));
+    assert.deepEqual([...first.blocks, ...second.blocks], [json]);
+    assert.equal((first.text ?? '') + (second.text ?? '') + filter.flush(), 'BeforeAfter');
+  }
+});
+
+import complexUi from './fixtures/complex-a2ui.json';
+import { extractA2ui } from '../src/lib/a2ui/extract';
+test('complex generated dashboard with Accordion children passes the same catalog used to render it', () => {
+  const result = validateBlock(JSON.stringify(complexUi));
+  assert.equal(result.error, undefined);
+  const components = result.messages!.flatMap((m) =>
+    'updateComponents' in m ? m.updateComponents.components : [],
+  );
+  assert.equal(components.length, 63);
+  assert.ok(components.some((c) => c.component === 'Accordion'));
+  assert.equal(components.filter((c) => c.component === 'Chart').length, 4);
+});
+
+test('plain-string shadcn child/trigger references are traversed and still reject missing children and cycles', () => {
+  const create = {
+    version: 'v0.9',
+    createSurface: { surfaceId: 'refs', catalogId: 'urn:a2ui-chat:shadcn:v0.9' },
+  };
+  const check = (components: unknown[]) =>
+    validateBlock(
+      JSON.stringify([
+        create,
+        { version: 'v0.9', updateComponents: { surfaceId: 'refs', components } },
+      ]),
+    );
+  const components = [
+    { id: 'root', component: 'Column', children: ['accordion', 'popover'] },
+    { id: 'accordion', component: 'Accordion', items: [{ title: 'Details', child: 'body' }] },
+    { id: 'body', component: 'Text', text: 'root' },
+    { id: 'popover', component: 'Popover', trigger: 'trigger', child: 'content' },
+    { id: 'trigger', component: 'Text', text: 'Open' },
+    { id: 'content', component: 'Text', text: 'Content' },
+  ];
+  assert.equal(check(components).error, undefined);
+  assert.match(
+    check(components.filter((c) => c.id !== 'body')).error!,
+    /Missing referenced component body/,
+  );
+  const cyclic = structuredClone(components);
+  cyclic[1].items = [{ title: 'Details', child: 'root' }];
+  assert.match(check(cyclic).error!, /cycle/);
+});
+
+test('all UI blocks are extracted and subsequent blocks can update surfaces created in this reply', () => {
+  const first = formExample();
+  const second = [
+    {
+      version: 'v0.9',
+      updateDataModel: { surfaceId: 'example-form', path: '/topic', value: 'Second block' },
+    },
+  ];
+  const raw = `Before<a2ui-json>${JSON.stringify(first)}</a2ui-json>Between<a2ui-json>${JSON.stringify(second)}</a2ui-json>After`;
+  const result = extractA2ui(raw);
+  assert.equal(result.cleanText, 'BeforeBetweenAfter');
+  assert.deepEqual(result.messages, [...first, ...second]);
+  assert.equal(validateBlock(JSON.stringify(second), undefined, first).error, undefined);
+});

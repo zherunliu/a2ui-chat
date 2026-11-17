@@ -34,25 +34,43 @@ export function parseA2uiBlock(raw: string): A2uiParseResult {
 }
 
 export function extractA2ui(text: string): A2uiExtractResult {
-  const start = text.indexOf(A2UI_OPEN_TAG);
-  if (start === -1) {
-    return { cleanText: text.trim() };
-  }
-  const end = text.indexOf(A2UI_CLOSE_TAG, start + A2UI_OPEN_TAG.length);
-  if (end === -1) {
+  const filter = createA2uiStreamFilter();
+  const output = filter.push(text);
+  const tail = filter.flush();
+  const cleanText = ((output.text ?? '') + (tail.startsWith(A2UI_OPEN_TAG) ? '' : tail)).trim();
+  if (tail.startsWith(A2UI_OPEN_TAG))
     return {
-      cleanText: text.slice(0, start).trim(),
+      cleanText,
       error: `output opened ${A2UI_OPEN_TAG} but never closed it with ${A2UI_CLOSE_TAG}`,
     };
+  const messages: A2uiMessageList = [];
+  for (const block of output.blocks) {
+    const result = parseA2uiBlock(block);
+    if (!result.messages) return { cleanText, error: result.error };
+    messages.push(...result.messages);
   }
-  const cleanText = (text.slice(0, start) + text.slice(end + A2UI_CLOSE_TAG.length)).trim();
-  const result = parseA2uiBlock(text.slice(start + A2UI_OPEN_TAG.length, end));
-  return { cleanText, ...result };
+  return { cleanText, ...(output.blocks.length ? { messages } : {}) };
 }
 
 export interface A2uiFilterOutput {
   text?: string;
   blocks: string[];
+}
+
+// Tags inside JSON strings are data, not stream delimiters.
+function blockEnd(value: string): number {
+  let quoted = false;
+  let escaped = false;
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (value.startsWith(A2UI_CLOSE_TAG, index)) return index;
+  }
+  return -1;
 }
 
 function partialTagSuffixLength(s: string, tag: string): number {
@@ -79,7 +97,7 @@ export function createA2uiStreamFilter(): {
       const blocks: string[] = [];
       while (true) {
         if (inBlock) {
-          const closeIdx = buffer.indexOf(A2UI_CLOSE_TAG);
+          const closeIdx = blockEnd(buffer);
           if (closeIdx === -1) {
             break;
           }

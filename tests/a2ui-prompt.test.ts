@@ -43,3 +43,9 @@ test('ported prompt generators and schema pruning are usable without mutating th
   }
   assert.equal(JSON.stringify(SHADCN_PROMPT_CATALOG), original);
 });
+
+test('prompt keeps A2UI presentation separate from tool permissions', () => {
+  assert.match(systemPrompt, /Tools are read-only/);
+  assert.doesNotMatch(systemPrompt, /见形|读写文件|通过工具写入项目文件/);
+  assert.match(actionSystemPrompt, /ONLY one A2UI block/);
+});

@@ -1,3 +1,4 @@
+import { replaceSurfaceMessages } from '../lib/a2ui/action';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { A2uiClientAction } from '@a2ui/web_core/v0_9';
@@ -53,7 +54,7 @@ export function useChat() {
       try {
         localStorage.setItem(sessionsKey, JSON.stringify({ sessions, activeId }));
       } catch {
-        setStorageError('浏览器无法保存对话。请导出记录，或删除不需要的会话释放空间。');
+        setStorageError('对话保存失败，请导出记录');
       }
     };
     const timer = setTimeout(save, busy ? 400 : 0);
@@ -104,7 +105,16 @@ export function useChat() {
     };
     const actionBase = action
       ? base.map((message) =>
-          message.id === action.target ? { ...message, a2ui: action.surface } : message,
+          message.id === action.target
+            ? {
+                ...message,
+                a2ui: replaceSurfaceMessages(
+                  message.a2ui ?? [],
+                  action.value.surfaceId,
+                  action.surface,
+                ),
+              }
+            : message,
         )
       : base;
     let next = [...actionBase, user, assistant];
@@ -114,15 +124,16 @@ export function useChat() {
       const modelMessages = toModelMessages([...actionBase, user]);
       const context = modelMessages.slice(-100);
       if (context[0]?.role === 'assistant') context.shift();
-      if (context.length < modelMessages.length)
-        assistant.notices = ['会话较长，本次只使用最近 100 条以内的消息作为上下文。'];
+      if (context.length < modelMessages.length) assistant.notices = ['仅使用最近 100 条消息'];
       const response = await fetch('/api/chat', {
         method: 'POST',
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: context,
-          ...(action ? { surfaceId: action.value.surfaceId, surface: action.surface } : {}),
+          ...(action
+            ? { action: action.value, surfaceId: action.value.surfaceId, surface: action.surface }
+            : {}),
         }),
       });
       if (!response.ok) {
@@ -146,9 +157,7 @@ export function useChat() {
             break;
           case 'permission':
             setPermission(event.request);
-            setProgress(
-              event.request.mode === 'terminal' ? '等待终端执行授权' : '等待本机读取授权',
-            );
+            setProgress('等待本机读取授权');
             break;
           case 'text':
             assistant.text += event.text;
@@ -164,8 +173,15 @@ export function useChat() {
             } else assistant.a2ui = [...(assistant.a2ui ?? []), ...event.messages];
             break;
           case 'web':
-            assistant.sources = event.sources;
-            assistant.serverToolCalls = event.steps;
+            assistant.sources = [
+              ...new Map(
+                [...(assistant.sources ?? []), ...event.sources].map((source) => [
+                  source.url,
+                  source,
+                ]),
+              ).values(),
+            ];
+            assistant.serverToolCalls = [...(assistant.serverToolCalls ?? []), ...event.steps];
             break;
           case 'local_read':
             assistant.localReads = [...(assistant.localReads ?? []), event.result];
@@ -209,7 +225,7 @@ export function useChat() {
   function createSession() {
     if (busy) return;
     if (sessions.length >= 50) {
-      setError('最多保留 50 个会话，请先导出或删除不需要的会话。');
+      setError('会话已满，请导出或删除');
       return;
     }
     const session = newSession();
@@ -249,12 +265,12 @@ export function useChat() {
     storageError,
     config,
     permission,
-    decidePermission: async (id: string, approved: boolean, scope: 'once' | 'task' = 'once') => {
+    decidePermission: async (id: string, approved: boolean) => {
       const response = await fetch(`/api/permissions/${encodeURIComponent(id)}`, {
         method: 'POST',
         signal: abort.current?.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ approved, scope }),
+        body: JSON.stringify({ approved }),
       });
       if (!response.ok)
         throw new Error(

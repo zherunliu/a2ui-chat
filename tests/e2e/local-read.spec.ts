@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { permissionRequest, terminalPermissionRequest } from '../../shared/permission';
+import { permissionRequest } from '../../shared/permission';
 
 // Mock only the model/permission transport; render the real A2UI catalog and actions.
 test.beforeEach(async ({ page }, info) => {
@@ -63,19 +63,13 @@ test.beforeEach(async ({ page }, info) => {
         return original(input, init);
       };
     },
-    info.title.includes('terminal permission')
-      ? terminalPermissionRequest(
-          'b73ca15c-4f4a-4224-b6a1-afda38159f36',
-          "node -e 'console.log(2 + 3)'",
-          '/project',
-        )
-      : permissionRequest(
-          'b73ca15c-4f4a-4224-b6a1-afda38159f36',
-          info.title.includes('browser permission')
-            ? 'http://localhost:4399'
-            : 'http://localhost:4399/status',
-          info.title.includes('browser permission') ? 'browser' : 'http',
-        ),
+    permissionRequest(
+      'b73ca15c-4f4a-4224-b6a1-afda38159f36',
+      info.title.includes('browser permission')
+        ? 'http://localhost:4399'
+        : 'http://localhost:4399/status',
+      info.title.includes('browser permission') ? 'browser' : 'http',
+    ),
   );
 });
 
@@ -151,35 +145,4 @@ test('browser permission displays origin scope through A2UI without adding tool 
   await page.getByRole('button', { name: '允许本次读取', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('本机返回 7 项待处理。', { exact: true })).toBeVisible();
-});
-
-test('terminal permission is in the lower right and leaves the conversation interactive', async ({
-  page,
-}) => {
-  await ask(page, "node -e 'console.log(2 + 3)'");
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('终端执行权限');
-  await expect(dialog).toContainText('/project');
-  await expect(dialog).toContainText('沙箱禁止联网');
-  await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
-  const bounds = await dialog.boundingBox();
-  const viewport = page.viewportSize()!;
-  expect(bounds!.x).toBeGreaterThan(viewport.width / 2);
-  expect(Math.abs(bounds!.y + bounds!.height - (viewport.height - 16))).toBeLessThan(2);
-  await page.mouse.click(40, 100);
-  await expect(dialog).toBeVisible();
-  await page.screenshot({ path: 'outputs/terminal-permission-desktop.png' });
-  await page.getByRole('button', { name: '允许执行一次', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-});
-
-test('terminal permission can authorize the current task explicitly', async ({ page }) => {
-  await ask(page, "node -e 'console.log(2 + 3)'");
-  await expect(page.getByRole('dialog')).toContainText('停止或任务结束后失效');
-  await page.getByRole('button', { name: '允许本轮任务', exact: true }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test-decision')!))).toEqual({
-    approved: true,
-    scope: 'task',
-  });
 });

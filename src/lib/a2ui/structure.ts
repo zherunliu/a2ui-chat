@@ -20,6 +20,7 @@ interface Json {
 }
 interface Schema {
   $ref?: string;
+  type?: string;
   allOf?: Schema[];
   properties?: Record<string, Schema>;
   items?: Schema;
@@ -29,17 +30,20 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 // Follow only schema-declared component references; text/data strings are not references.
-function references(schema: Schema, value: unknown): string[] {
+function references(schema: Schema, value: unknown, property?: string): string[] {
   if (value == null) return [];
+  // The shadcn extension schemas encode these ComponentId fields as plain strings.
+  if (schema.type === 'string' && (property === 'child' || property === 'trigger'))
+    return typeof value === 'string' ? [value] : [];
   if (schema.$ref?.endsWith('/ComponentId')) return typeof value === 'string' ? [value] : [];
   if (schema.$ref?.endsWith('/ChildList'))
     return (Array.isArray(value) ? value : isObject(value) ? [value.componentId] : []).filter(
       (item): item is string => typeof item === 'string',
     );
   const refs: string[] = [];
-  for (const part of schema.allOf ?? []) refs.push(...references(part, value));
+  for (const part of schema.allOf ?? []) refs.push(...references(part, value, property));
   for (const [key, part] of Object.entries(schema.properties ?? {}))
-    if (key !== 'id' && isObject(value)) refs.push(...references(part, value[key]));
+    if (key !== 'id' && isObject(value)) refs.push(...references(part, value[key], key));
   if (schema.items && Array.isArray(value))
     for (const item of value) refs.push(...references(schema.items, item));
   return refs.filter(Boolean);
@@ -53,6 +57,8 @@ export function validateStructure(
   const parsed = A2uiMessageListSchema.safeParse([...previous, ...messages]);
   if (!parsed.success) return 'Invalid A2UI message history.';
   for (const message of parsed.data) {
+    if ('createSurface' in message) surfaces.set(message.createSurface.surfaceId, new Map());
+    if ('deleteSurface' in message) surfaces.delete(message.deleteSurface.surfaceId);
     const update = 'updateComponents' in message ? message.updateComponents : undefined;
     if (!update) continue;
     const components = surfaces.get(update.surfaceId) ?? new Map<string, Json>();
@@ -62,7 +68,13 @@ export function validateStructure(
       if (typeof component.component !== 'string') return 'Component name must be a string.';
       const validate = validators.get(component.component);
       if (!validate) return `Unknown component ${component.component}.`;
-      if (!validate(component)) return `${component.id}: ${ajv.errorsText(validate.errors)}.`;
+      if (!validate(component))
+        return `${component.id} (${component.component}): ${validate.errors
+          ?.map(
+            (issue) =>
+              `${issue.instancePath || '/'} ${issue.message} ${JSON.stringify(issue.params)}`,
+          )
+          .join('; ')}.`;
       components.set(component.id, component);
     }
   }

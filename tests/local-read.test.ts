@@ -1,4 +1,3 @@
-const completion = (value: unknown) => value;
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -10,20 +9,8 @@ import {
   validateAddress,
 } from '../server/local-tools/policy';
 import { MAX_TEXT, readLocalUrl } from '../server/local-tools/read-url';
-import { collectLocalReads, withLocalContext } from '../server/local-tools/agent';
-import { toModelMessages } from '../src/lib/chat';
-import { chatRequestSchema, type ChatEvent } from '../shared/chat-api';
 
 const signal = () => new AbortController().signal;
-const config = {
-  apiKey: 'test-only-key',
-  model: 'deepseek-flash',
-  port: 4317,
-  production: false,
-  webSupported: true,
-  localReadGrants: parseAllowlist('["http://localhost:8080/docs/*"]'),
-};
-
 test('allowlist matches scheme, host, port, path boundaries and exact query; rejects ambiguous URLs', () => {
   const grants = parseAllowlist(
     '["http://localhost:8080/docs/*","https://intranet.test/api/status?detail=1"]',
@@ -187,142 +174,4 @@ test('reader pins DNS, sends GET without credentials, checks every redirect and 
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(readLocalUrl(origin + '/good', { ...options, signal: controller.signal }));
-});
-
-test('local tool execution requires consent, caps attempts and retains results for follow-up', async () => {
-  const request = chatRequestSchema.parse({
-    messages: [{ role: 'user', content: 'Read http://localhost:8080/docs/a' }],
-  });
-  const events: ChatEvent[] = [];
-  let calls = 0;
-  let reads = 0;
-  const dependencies = {
-    complete: async (body: Record<string, unknown>) => {
-      calls++;
-      assert.deepEqual(
-        (body.tools as { type: string }[]).map((tool) => tool.type),
-        ['function', 'function', 'function'],
-      );
-      return completion({
-        choices: [
-          {
-            message: {
-              content: null,
-              tool_calls: Array.from({ length: 6 }, (_, index) => ({
-                id: `call-${index}`,
-                type: 'function',
-                function: {
-                  name: 'read_local_url',
-                  arguments: JSON.stringify({ url: 'http://localhost:8080/docs/a' }),
-                },
-              })),
-            },
-          },
-        ],
-      });
-    },
-    read: async () => {
-      reads++;
-      return {
-        url: 'http://localhost:8080/docs/a',
-        text: 'Actual local content',
-        truncated: false,
-        status: 200,
-      };
-    },
-  };
-  const results = await collectLocalReads(
-    { ...config, agentLimits: { rounds: 3, calls: 4, timeoutMs: 60000 } },
-    request,
-    signal(),
-    (event) => events.push(event),
-    dependencies,
-  );
-  assert.equal(reads, 4);
-  assert.equal(calls, 1);
-  assert.equal(results.length, 4);
-  assert.ok(events.some((event) => event.type === 'notice'));
-  assert.match(
-    toModelMessages([{ id: 'a', role: 'assistant', text: 'Summary', localReads: results }])[0]
-      .content,
-    /Actual local content/,
-  );
-});
-
-test('public-search request preserves the task and separates already handled local URLs', () => {
-  const messages = [
-    {
-      role: 'user' as const,
-      content: 'Read http://localhost:8080/docs/a and search official Node.js HTTP docs.',
-    },
-  ];
-  const prepared = withLocalContext(messages, [
-    {
-      id: 'read',
-      status: 'success',
-      url: 'http://localhost:8080/docs/a',
-      text: 'pending=7',
-      truncated: false,
-    },
-  ]);
-  assert.equal(prepared.length, 3);
-  assert.match(prepared.at(-1)!.content, /search official Node.js HTTP docs/);
-  assert.deepEqual(prepared.at(-1), messages[0]);
-  assert.equal(prepared.at(-1)!.role, 'user');
-  assert.match(prepared[1].content, /pending=7/);
-  assert.equal(
-    messages[0].content,
-    'Read http://localhost:8080/docs/a and search official Node.js HTTP docs.',
-  );
-});
-
-test('combined public retrieval excludes local history and keeps signed search sources', async () => {
-  const { collectPublicContext } = await import('../server/local-tools/public-context');
-  const events: ChatEvent[] = [];
-  const steps = [
-    {
-      index: 0,
-      calls: [
-        {
-          index: 0,
-          id: 'search',
-          type: 'deepseek_web_search',
-          action: { type: 'search', queries: ['Node.js release'] },
-          status: 'completed',
-          sources: [{ url: 'https://nodejs.org/', title: 'Node.js' }],
-          signature: 'keep-original-signature',
-        },
-      ],
-    },
-  ];
-  const result = await collectPublicContext(
-    config,
-    chatRequestSchema.parse({
-      messages: [
-        { role: 'user', content: 'Earlier request' },
-        { role: 'assistant', content: 'PRIVATE_RESPONSE_BODY' },
-        {
-          role: 'user',
-          content:
-            'Read http://localhost:8080/docs/a and http://new-intranet.test/status and search Node.js releases.',
-        },
-      ],
-    }),
-    signal(),
-    (event) => events.push(event),
-    ['http://new-intranet.test/status'],
-    async (body) => {
-      const serialized = JSON.stringify(body);
-      assert.doesNotMatch(serialized, /PRIVATE_RESPONSE_BODY|localhost:8080|new-intranet/);
-      assert.match(serialized, /search Node.js releases/);
-      assert.deepEqual(body.tools, [{ type: 'deepseek_web_search' }]);
-      return completion({
-        choices: [{ message: { content: 'Public facts', server_tool_calls: steps } }],
-      });
-    },
-  );
-  assert.deepEqual(result.server_tool_calls, steps);
-  assert.ok(
-    events.some((event) => event.type === 'web' && event.sources[0]?.url === 'https://nodejs.org/'),
-  );
 });

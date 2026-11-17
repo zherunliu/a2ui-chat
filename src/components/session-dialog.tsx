@@ -17,7 +17,7 @@ function exportSession(session: Session) {
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = `见形-${session.id}.json`;
+  link.download = `chat-${session.id}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

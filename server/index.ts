@@ -30,7 +30,7 @@ server.once('error', (error: NodeJS.ErrnoException) => {
 });
 server.listen(config.port, '127.0.0.1', () =>
   console.log(
-    `见形 http://127.0.0.1:${config.port} · ${config.model} · key ${config.apiKey ? 'configured' : 'missing'}`,
+    `A2UI Chat http://127.0.0.1:${config.port} · ${config.model} · key ${config.apiKey ? 'configured' : 'missing'}`,
   ),
 );
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

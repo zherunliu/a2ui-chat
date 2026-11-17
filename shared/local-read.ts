@@ -2,10 +2,7 @@ import { z } from 'zod';
 
 export const localReadSchema = z.object({
   id: z.string(),
-  method: z.enum(['http', 'browser', 'terminal']).optional(),
-  command: z.string().max(8192).optional(),
-  cwd: z.string().optional(),
-  exitCode: z.number().int().nullable().optional(),
+  method: z.enum(['http', 'browser']).optional(),
   warnings: z.array(z.string()).max(20).optional(),
   url: z
     .string()

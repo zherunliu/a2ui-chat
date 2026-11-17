@@ -152,7 +152,7 @@ export async function readLocalUrl(
         url: url.href,
         warnings:
           /html/i.test(page.type) && /<script\b/i.test(decoded) && text.trim().length < 200
-            ? ['HTTP 只读到少量页面文字，可能是 SPA 外壳；需要 read_browser_page 执行脚本后读取。']
+            ? ['HTTP 只读到少量页面文字，可能是 SPA 外壳；需要 BrowserRead 执行脚本后读取。']
             : [],
         text: text.slice(0, MAX_TEXT),
         truncated: text.length > MAX_TEXT,

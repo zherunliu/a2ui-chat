@@ -50,7 +50,7 @@ function CopyButton({ text, label = '复制回复' }: { text: string; label?: st
       >
         {state === 'copied' ? <Check /> : <Copy />}
       </Button>
-      {state === 'failed' && <span role="status">复制失败，请手动选择文字</span>}
+      {state === 'failed' && <span role="status">复制失败</span>}
     </>
   );
 }
@@ -103,7 +103,7 @@ export function ChatMessage({
       {m.role === 'assistant' && (
         <div className="assistant-label">
           <Mark small />
-          <span>见形</span>
+          <span>助手</span>
         </div>
       )}
       <div className="message-body">
@@ -192,12 +192,7 @@ export function ChatMessage({
             ) : null}
             {m.localReads?.length ? (
               <details className="web-sources">
-                <summary>
-                  {m.localReads.some((read) => read.method === 'terminal')
-                    ? '执行记录'
-                    : '本机读取'}{' '}
-                  · {m.localReads.length}
-                </summary>
+                <summary>本机读取 · {m.localReads.length}</summary>
                 <ul>
                   {m.localReads.map((read) => (
                     <li key={read.id}>
@@ -206,14 +201,10 @@ export function ChatMessage({
                           {read.url}
                         </a>
                       ) : (
-                        <span>{read.method === 'terminal' ? read.command : '无效地址'}</span>
+                        <span>无效地址</span>
                       )}
                       <span>
-                        {read.method === 'browser'
-                          ? '浏览器 · '
-                          : read.method === 'terminal'
-                            ? '终端 · '
-                            : ''}
+                        {read.method === 'browser' ? '浏览器 · ' : ''}
                         {read.status === 'success'
                           ? read.truncated
                             ? '已读取 · 内容已截取'

@@ -7,3 +7,5 @@ dist/
 outputs/
 test-results/
 playwright-report/
+.playwright-mcp/
+.playwright-cli/

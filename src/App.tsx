@@ -47,10 +47,9 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <a className="brand" href="/" aria-label="见形首页">
+        <a className="brand" href="/" aria-label="对话首页">
           <Mark />
-          <span>见形</span>
-          <span className="brand-caption">对话工作区</span>
+          <span>对话</span>
         </a>
         <div className="header-actions">
           <CatalogLauncher />
@@ -94,7 +93,7 @@ export default function App() {
               <Mark />
             </div>
             <h1>从一个问题开始。</h1>
-            <p className="welcome-copy">聊一个想法，读一篇网页，或一起制定计划。</p>
+
             <div className="suggestions">
               {suggestions.map((suggestion, index) => {
                 const Icon = icons[index];

@@ -1,0 +1,720 @@
+[
+  {
+    "version": "v0.9",
+    "createSurface": {
+      "surfaceId": "showcase-all",
+      "catalogId": "urn:a2ui-chat:shadcn:v0.9",
+      "theme": {
+        "primaryColor": "#4F46E5",
+        "agentDisplayName": "A2UI 展示面板"
+      }
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateComponents": {
+      "surfaceId": "showcase-all",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["header", "tabs"]
+        },
+        {
+          "id": "header",
+          "component": "Text",
+          "variant": "h2",
+          "text": "A2UI 组件与图表全家桶（示例数据）"
+        },
+        {
+          "id": "tabs",
+          "component": "Tabs",
+          "tabs": [
+            {
+              "title": "指标",
+              "child": "tab-kpi"
+            },
+            {
+              "title": "图表",
+              "child": "tab-charts"
+            },
+            {
+              "title": "表格",
+              "child": "tab-table"
+            },
+            {
+              "title": "表单",
+              "child": "tab-form"
+            },
+            {
+              "title": "展示",
+              "child": "tab-misc"
+            }
+          ]
+        },
+        {
+          "id": "tab-kpi",
+          "component": "Column",
+          "children": ["kpi-row", "kpi-divider", "kpi-badges"]
+        },
+        {
+          "id": "kpi-row",
+          "component": "Row",
+          "justify": "spaceBetween",
+          "align": "stretch",
+          "children": ["card-kpi1", "card-kpi2", "card-kpi3", "card-kpi4"]
+        },
+        {
+          "id": "card-kpi1",
+          "component": "Card",
+          "child": "kpi1"
+        },
+        {
+          "id": "kpi1",
+          "component": "Column",
+          "children": ["kpi1-t", "kpi1-v", "kpi1-p"]
+        },
+        {
+          "id": "kpi1-t",
+          "component": "Text",
+          "variant": "caption",
+          "text": "月活跃用户"
+        },
+        {
+          "id": "kpi1-v",
+          "component": "Text",
+          "variant": "h3",
+          "text": "348,920"
+        },
+        {
+          "id": "kpi1-p",
+          "component": "Progress",
+          "value": 82,
+          "label": "目标达成",
+          "showValue": true
+        },
+        {
+          "id": "card-kpi2",
+          "component": "Card",
+          "child": "kpi2"
+        },
+        {
+          "id": "kpi2",
+          "component": "Column",
+          "children": ["kpi2-t", "kpi2-v", "kpi2-b"]
+        },
+        {
+          "id": "kpi2-t",
+          "component": "Text",
+          "variant": "caption",
+          "text": "营收（万元）"
+        },
+        {
+          "id": "kpi2-v",
+          "component": "Text",
+          "variant": "h3",
+          "text": "1,284.6"
+        },
+        {
+          "id": "kpi2-b",
+          "component": "Badge",
+          "text": "+12.4%",
+          "variant": "secondary",
+          "icon": "arrowForward"
+        },
+        {
+          "id": "card-kpi3",
+          "component": "Card",
+          "child": "kpi3"
+        },
+        {
+          "id": "kpi3",
+          "component": "Column",
+          "children": ["kpi3-t", "kpi3-v", "kpi3-p"]
+        },
+        {
+          "id": "kpi3-t",
+          "component": "Text",
+          "variant": "caption",
+          "text": "转化率"
+        },
+        {
+          "id": "kpi3-v",
+          "component": "Text",
+          "variant": "h3",
+          "text": "3.87%"
+        },
+        {
+          "id": "kpi3-p",
+          "component": "Progress",
+          "value": 39,
+          "showValue": false
+        },
+        {
+          "id": "card-kpi4",
+          "component": "Card",
+          "child": "kpi4"
+        },
+        {
+          "id": "kpi4",
+          "component": "Column",
+          "children": ["kpi4-t", "kpi4-v", "kpi4-b"]
+        },
+        {
+          "id": "kpi4-t",
+          "component": "Text",
+          "variant": "caption",
+          "text": "平均响应（ms）"
+        },
+        {
+          "id": "kpi4-v",
+          "component": "Text",
+          "variant": "h3",
+          "text": "214"
+        },
+        {
+          "id": "kpi4-b",
+          "component": "Badge",
+          "text": "健康",
+          "variant": "outline",
+          "icon": "check"
+        },
+        {
+          "id": "kpi-divider",
+          "component": "Divider",
+          "axis": "horizontal"
+        },
+        {
+          "id": "kpi-badges",
+          "component": "Row",
+          "justify": "start",
+          "align": "center",
+          "children": ["b1", "b2", "b3", "b4"]
+        },
+        {
+          "id": "b1",
+          "component": "Badge",
+          "text": "新用户 1,204",
+          "variant": "default"
+        },
+        {
+          "id": "b2",
+          "component": "Badge",
+          "text": "流失 87",
+          "variant": "destructive"
+        },
+        {
+          "id": "b3",
+          "component": "Badge",
+          "text": "试用中 342",
+          "variant": "secondary"
+        },
+        {
+          "id": "b4",
+          "component": "Badge",
+          "text": "已归档",
+          "variant": "ghost"
+        },
+        {
+          "id": "tab-charts",
+          "component": "Column",
+          "children": ["c-title", "c-line", "c-div", "c-pie", "c-div2", "c-area", "c-div3", "c-bar"]
+        },
+        {
+          "id": "c-title",
+          "component": "Text",
+          "variant": "h3",
+          "text": "趋势与分布"
+        },
+        {
+          "id": "c-line",
+          "component": "Chart",
+          "variant": "line",
+          "data": {
+            "path": "/trend"
+          },
+          "xKey": "month",
+          "series": [
+            {
+              "key": "users",
+              "label": "用户数"
+            },
+            {
+              "key": "orders",
+              "label": "订单数"
+            }
+          ],
+          "height": 220
+        },
+        {
+          "id": "c-div",
+          "component": "Divider"
+        },
+        {
+          "id": "c-pie",
+          "component": "Chart",
+          "variant": "pie",
+          "data": {
+            "path": "/channels"
+          },
+          "xKey": "channel",
+          "series": [
+            {
+              "key": "share",
+              "label": "渠道占比"
+            }
+          ],
+          "height": 220
+        },
+        {
+          "id": "c-div2",
+          "component": "Divider"
+        },
+        {
+          "id": "c-area",
+          "component": "Chart",
+          "variant": "area",
+          "data": {
+            "path": "/traffic"
+          },
+          "xKey": "day",
+          "series": [
+            {
+              "key": "pv",
+              "label": "PV"
+            },
+            {
+              "key": "uv",
+              "label": "UV"
+            }
+          ],
+          "height": 200
+        },
+        {
+          "id": "c-div3",
+          "component": "Divider"
+        },
+        {
+          "id": "c-bar",
+          "component": "Chart",
+          "variant": "bar",
+          "data": {
+            "path": "/regions"
+          },
+          "xKey": "region",
+          "series": [
+            {
+              "key": "revenue",
+              "label": "营收"
+            }
+          ],
+          "height": 200
+        },
+        {
+          "id": "tab-table",
+          "component": "Column",
+          "children": ["t-title", "t-table"]
+        },
+        {
+          "id": "t-title",
+          "component": "Text",
+          "variant": "h3",
+          "text": "订单明细（示例）"
+        },
+        {
+          "id": "t-table",
+          "component": "Table",
+          "caption": "最近 6 笔订单",
+          "columns": [
+            {
+              "key": "id",
+              "header": "订单号"
+            },
+            {
+              "key": "customer",
+              "header": "客户"
+            },
+            {
+              "key": "amount",
+              "header": "金额"
+            },
+            {
+              "key": "status",
+              "header": "状态"
+            }
+          ],
+          "rows": {
+            "path": "/orders"
+          }
+        },
+        {
+          "id": "tab-form",
+          "component": "Column",
+          "children": [
+            "f-title",
+            "f-name",
+            "f-role",
+            "f-plan",
+            "f-notify",
+            "f-budget",
+            "f-date",
+            "f-submit"
+          ]
+        },
+        {
+          "id": "f-title",
+          "component": "Text",
+          "variant": "h3",
+          "text": "下单表单"
+        },
+        {
+          "id": "f-name",
+          "component": "TextField",
+          "label": "姓名",
+          "value": {
+            "path": "/form/name"
+          }
+        },
+        {
+          "id": "f-role",
+          "component": "ChoicePicker",
+          "label": "角色",
+          "variant": "mutuallyExclusive",
+          "options": [
+            {
+              "label": "管理员",
+              "value": "admin"
+            },
+            {
+              "label": "编辑",
+              "value": "editor"
+            },
+            {
+              "label": "访客",
+              "value": "guest"
+            }
+          ],
+          "value": {
+            "path": "/form/roles"
+          }
+        },
+        {
+          "id": "f-plan",
+          "component": "Select",
+          "label": "套餐",
+          "placeholder": "请选择套餐",
+          "options": [
+            {
+              "label": "基础版",
+              "value": "basic"
+            },
+            {
+              "label": "专业版",
+              "value": "pro"
+            },
+            {
+              "label": "企业版",
+              "value": "ent"
+            }
+          ],
+          "value": {
+            "path": "/form/plan"
+          }
+        },
+        {
+          "id": "f-notify",
+          "component": "Switch",
+          "label": "接收通知",
+          "value": {
+            "path": "/form/notify"
+          }
+        },
+        {
+          "id": "f-budget",
+          "component": "Slider",
+          "label": "预算（元）",
+          "min": 0,
+          "max": 10000,
+          "value": {
+            "path": "/form/budget"
+          }
+        },
+        {
+          "id": "f-date",
+          "component": "DateTimeInput",
+          "label": "交付日期",
+          "enableDate": true,
+          "enableTime": false,
+          "value": {
+            "path": "/form/deliver"
+          }
+        },
+        {
+          "id": "f-submit",
+          "component": "Button",
+          "variant": "primary",
+          "child": "f-submit-lbl",
+          "action": {
+            "event": {
+              "name": "submit_order",
+              "context": {
+                "name": {
+                  "path": "/form/name"
+                },
+                "plan": {
+                  "path": "/form/plan"
+                },
+                "budget": {
+                  "path": "/form/budget"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "f-submit-lbl",
+          "component": "Text",
+          "text": "提交订单"
+        },
+        {
+          "id": "tab-misc",
+          "component": "Column",
+          "children": ["m-title", "m-alert", "m-accordion", "m-items", "m-progress"]
+        },
+        {
+          "id": "m-title",
+          "component": "Text",
+          "variant": "h3",
+          "text": "其他组件"
+        },
+        {
+          "id": "m-alert",
+          "component": "Alert",
+          "title": "注意",
+          "description": "这是一条提示信息示例。",
+          "icon": "info",
+          "variant": "default"
+        },
+        {
+          "id": "m-accordion",
+          "component": "Accordion",
+          "items": [
+            {
+              "title": "什么是 A2UI？",
+              "child": "acc1"
+            },
+            {
+              "title": "如何渲染？",
+              "child": "acc2"
+            }
+          ]
+        },
+        {
+          "id": "acc1",
+          "component": "Text",
+          "text": "A2UI 是一种让智能体动态构建 UI 的协议。"
+        },
+        {
+          "id": "acc2",
+          "component": "Text",
+          "text": "通过 createSurface / updateComponents / updateDataModel 三步渲染。"
+        },
+        {
+          "id": "m-items",
+          "component": "List",
+          "direction": "vertical",
+          "children": ["item1", "item2"]
+        },
+        {
+          "id": "item1",
+          "component": "Item",
+          "title": "任务 A",
+          "description": "高优先级",
+          "icon": "star",
+          "variant": "outline",
+          "size": "sm"
+        },
+        {
+          "id": "item2",
+          "component": "Item",
+          "title": "任务 B",
+          "description": "进行中",
+          "icon": "refresh",
+          "variant": "muted",
+          "size": "sm"
+        },
+        {
+          "id": "m-progress",
+          "component": "Progress",
+          "value": 66,
+          "label": "整体完成度",
+          "showValue": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateDataModel": {
+      "surfaceId": "showcase-all",
+      "path": "/",
+      "value": {
+        "trend": [
+          {
+            "month": "1月",
+            "users": 1200,
+            "orders": 320
+          },
+          {
+            "month": "2月",
+            "users": 1500,
+            "orders": 410
+          },
+          {
+            "month": "3月",
+            "users": 1800,
+            "orders": 520
+          },
+          {
+            "month": "4月",
+            "users": 1650,
+            "orders": 480
+          },
+          {
+            "month": "5月",
+            "users": 2100,
+            "orders": 610
+          },
+          {
+            "month": "6月",
+            "users": 2400,
+            "orders": 720
+          }
+        ],
+        "channels": [
+          {
+            "channel": "自然搜索",
+            "share": 42
+          },
+          {
+            "channel": "社交媒体",
+            "share": 28
+          },
+          {
+            "channel": "直接访问",
+            "share": 18
+          },
+          {
+            "channel": "推荐",
+            "share": 12
+          }
+        ],
+        "traffic": [
+          {
+            "day": "周一",
+            "pv": 3200,
+            "uv": 1100
+          },
+          {
+            "day": "周二",
+            "pv": 3800,
+            "uv": 1250
+          },
+          {
+            "day": "周三",
+            "pv": 4100,
+            "uv": 1400
+          },
+          {
+            "day": "周四",
+            "pv": 3900,
+            "uv": 1320
+          },
+          {
+            "day": "周五",
+            "pv": 4500,
+            "uv": 1600
+          },
+          {
+            "day": "周六",
+            "pv": 5200,
+            "uv": 1800
+          },
+          {
+            "day": "周日",
+            "pv": 4800,
+            "uv": 1700
+          }
+        ],
+        "regions": [
+          {
+            "region": "华东",
+            "revenue": 420000
+          },
+          {
+            "region": "华南",
+            "revenue": 310000
+          },
+          {
+            "region": "华北",
+            "revenue": 280000
+          },
+          {
+            "region": "西南",
+            "revenue": 190000
+          },
+          {
+            "region": "海外",
+            "revenue": 150000
+          }
+        ],
+        "orders": [
+          {
+            "id": "ORD-1001",
+            "customer": "张三",
+            "amount": "¥1,280",
+            "status": "已完成"
+          },
+          {
+            "id": "ORD-1002",
+            "customer": "李四",
+            "amount": "¥860",
+            "status": "处理中"
+          },
+          {
+            "id": "ORD-1003",
+            "customer": "王五",
+            "amount": "¥2,150",
+            "status": "已完成"
+          },
+          {
+            "id": "ORD-1004",
+            "customer": "赵六",
+            "amount": "¥430",
+            "status": "已取消"
+          },
+          {
+            "id": "ORD-1005",
+            "customer": "钱七",
+            "amount": "¥1,760",
+            "status": "已完成"
+          },
+          {
+            "id": "ORD-1006",
+            "customer": "孙八",
+            "amount": "¥990",
+            "status": "处理中"
+          }
+        ],
+        "form": {
+          "name": "",
+          "roles": ["editor"],
+          "plan": "pro",
+          "notify": true,
+          "budget": 3500,
+          "deliver": "2025-07-01"
+        }
+      }
+    }
+  }
+]

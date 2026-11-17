@@ -9,7 +9,7 @@ export const A2UI_SCHEMA_BLOCK_END = '---END A2UI JSON SCHEMA---';
 
 export const DEFAULT_WORKFLOW_RULES = `
 The generated response MUST follow these rules:
-- The response must contain exactly one A2UI JSON block when UI is needed.
+- The response can contain one or more A2UI JSON blocks when UI is needed.
 - Each A2UI JSON block MUST be wrapped in \`${A2UI_OPEN_TAG}\` and \`${A2UI_CLOSE_TAG}\` tags.
 - Between or around these blocks, you can provide conversational text.
 - The JSON part MUST be a single, raw JSON array of A2UI messages and MUST validate against the provided A2UI JSON SCHEMA.

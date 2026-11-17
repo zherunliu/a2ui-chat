@@ -1,18 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import type { TerminalCommand } from './terminal';
-import { permissionRequest, terminalPermissionRequest } from '../../shared/permission';
+import { permissionRequest } from '../../shared/permission';
 import type { ChatEvent } from '../../shared/chat-api';
 import { authorizeUrl, LocalReadError, type Grant } from './policy';
 
 export class PermissionBroker {
   constructor(private readonly timeoutMs = 120000) {}
 
-  private pending = new Map<string, (approved: boolean, scope: 'once' | 'task') => void>();
+  private pending = new Map<string, (approved: boolean) => void>();
 
-  settle(id: string, approved: boolean, scope: 'once' | 'task' = 'once'): boolean {
+  settle(id: string, approved: boolean): boolean {
     const finish = this.pending.get(id);
     if (!finish) return false;
-    finish(approved, scope);
+    finish(approved);
     return true;
   }
 
@@ -54,29 +53,11 @@ export class PermissionBroker {
     };
   }
 
-  forTerminalRequest(send: (event: ChatEvent) => void) {
-    let granted = false;
-    let networkGranted = false;
-    return async (command: TerminalCommand, signal: AbortSignal) => {
-      signal.throwIfAborted();
-      if (granted && (!command.network || networkGranted)) return;
-      if (
-        !(await this.ask(command.cwd, 'terminal', signal, send, command, () => {
-          granted = true;
-          networkGranted ||= Boolean(command.network);
-        }))
-      )
-        throw new LocalReadError('用户拒绝了终端命令，未执行。');
-    };
-  }
-
   private async ask(
     url: string,
-    mode: 'http' | 'browser' | 'terminal',
+    mode: 'http' | 'browser',
     signal: AbortSignal,
     send: (event: ChatEvent) => void,
-    command?: TerminalCommand,
-    onTaskGrant?: () => void,
   ) {
     signal.throwIfAborted();
     if (this.pending.size >= 32) throw new LocalReadError('等待授权的请求过多，请稍后重试。');
@@ -96,23 +77,14 @@ export class PermissionBroker {
         cleanup();
         reject(new LocalReadError('授权等待超时，未执行待授权操作。'));
       }, this.timeoutMs);
-      this.pending.set(id, (approved, scope) => {
-        if (approved && scope === 'task') onTaskGrant?.();
+      this.pending.set(id, (approved) => {
         cleanup();
         resolve(approved);
       });
       signal.addEventListener('abort', cancel, { once: true });
       send({
         type: 'permission',
-        request: command
-          ? terminalPermissionRequest(
-              id,
-              command.command,
-              command.cwd,
-              command.network,
-              command.timeoutMs,
-            )
-          : permissionRequest(id, url, mode),
+        request: permissionRequest(id, url, mode),
       });
     });
   }

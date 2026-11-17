@@ -8,7 +8,11 @@ import { ChildList } from './child-list';
 export const Row = createComponentImplementation(RowApi, ({ props, buildChild }) => {
   return (
     <div
-      className={cn('flex flex-row gap-3', justifyClass(props.justify), alignClass(props.align))}
+      className={cn(
+        'flex flex-row flex-wrap gap-3',
+        justifyClass(props.justify),
+        alignClass(props.align),
+      )}
       style={weightStyle(props.weight)}
     >
       <ChildList childList={props.children} buildChild={buildChild} />

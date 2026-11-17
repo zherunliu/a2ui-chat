@@ -22,7 +22,7 @@ export function CatalogDialog({
       <DialogContent className="catalog-dialog sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>组件预览</DialogTitle>
-          <DialogDescription>本地示例，不调用模型。对话中可按需组合这些组件。</DialogDescription>
+          <DialogDescription>交互示例</DialogDescription>
         </DialogHeader>
         <div className="preview-tabs" aria-label="选择示例">
           {(
