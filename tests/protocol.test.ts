@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createA2uiStreamFilter, parseA2uiBlock } from '../src/lib/a2ui/extract';
+import { chartExample, formExample } from '../src/lib/examples';
+import { readLines } from '../shared/stream';
+import { toModelMessages, actionText } from '../src/lib/chat';
+
+test('all chart variants and bound form use valid A2UI messages', () => {
+  for (const messages of [
+    chartExample('bar'),
+    chartExample('line'),
+    chartExample('area'),
+    chartExample('pie'),
+    formExample(),
+  ]) {
+    const parsed = parseA2uiBlock(JSON.stringify(messages));
+    assert.equal(parsed.error, undefined);
+    assert.deepEqual(parsed.messages, messages);
+  }
+});
+test('UI tags never leak into streamed text, at every possible split', () => {
+  const json = JSON.stringify(chartExample());
+  const raw = `开始。<a2ui-json>${json}</a2ui-json>结束。`;
+  for (let i = 0; i <= raw.length; i++) {
+    const filter = createA2uiStreamFilter();
+    const first = filter.push(raw.slice(0, i));
+    const second = filter.push(raw.slice(i));
+    assert.equal((first.text ?? '') + (second.text ?? '') + filter.flush(), '开始。结束。');
+    assert.deepEqual([...first.blocks, ...second.blocks], [json]);
+  }
+});
+test('invalid JSON and protocol fail explicitly; unfinished UI remains detectable', () => {
+  assert.ok(parseA2uiBlock('not json').error);
+  assert.ok(parseA2uiBlock('[{"hello":true}]').error);
+  const filter = createA2uiStreamFilter();
+  assert.equal(filter.push('你好<a2ui-json>[{').text, '你好');
+  assert.equal(filter.flush(), '<a2ui-json>[{');
+});
+test('stream line parser preserves UTF-8 characters split at every byte', async () => {
+  const bytes = new TextEncoder().encode('data: {"text":"中文"}\r\n\ndata: [DONE]\n');
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const byte of bytes) c.enqueue(new Uint8Array([byte]));
+      c.close();
+    },
+  });
+  const lines = [];
+  for await (const line of readLines(stream)) lines.push(line);
+  assert.deepEqual(lines, ['data: {"text":"中文"}', '', 'data: [DONE]']);
+});
+test('follow-ups retain UI context and actions contain edited form values', () => {
+  const ui = formExample();
+  assert.match(
+    toModelMessages([{ id: 'a', role: 'assistant', text: '请填写', a2ui: ui }])[0].content,
+    /<a2ui-json>/,
+  );
+  const action = {
+    name: 'create_plan',
+    surfaceId: 'example-form',
+    sourceComponentId: 'submit',
+    timestamp: new Date().toISOString(),
+    context: { topic: 'TLS', minutes: '45' },
+  };
+  const value = actionText(action, ui);
+  assert.match(value, /TLS/);
+  assert.match(value, /45/);
+  assert.equal(
+    toModelMessages([{ id: 'u', role: 'user', text: '已提交', modelText: value }])[0].content,
+    value,
+  );
+});
+
+import { validateBlock } from '../src/lib/a2ui/validate';
+test('new replies require their own surfaces; actions cannot alter other surfaces', () => {
+  const messages = formExample();
+  assert.equal(validateBlock(JSON.stringify(messages)).error, undefined);
+  assert.ok(validateBlock(JSON.stringify(messages.slice(1))).error);
+  const update = [
+    {
+      version: 'v0.9',
+      updateDataModel: { surfaceId: 'example-form', path: '/', value: { topic: 'TLS' } },
+    },
+  ];
+  assert.equal(validateBlock(JSON.stringify(update), 'example-form').error, undefined);
+  assert.ok(validateBlock(JSON.stringify(update), 'another-surface').error);
+  assert.ok(validateBlock(JSON.stringify(messages), 'example-form').error);
+});
+
+test('catalog validation rejects unknown components, missing fields, cycles and unattached content', () => {
+  for (const example of [
+    chartExample('bar'),
+    chartExample('line'),
+    chartExample('area'),
+    chartExample('pie'),
+    formExample(),
+  ]) {
+    assert.equal(validateBlock(JSON.stringify(example)).error, undefined);
+  }
+  const invalid = (components: unknown[]) =>
+    validateBlock(
+      JSON.stringify([
+        formExample()[0],
+        { version: 'v0.9', updateComponents: { surfaceId: 'example-form', components } },
+      ]),
+    ).error;
+  assert.ok(invalid([{ id: 'root', component: 'Unknown' }]));
+  assert.ok(invalid([{ id: 'root', component: 'Text' }]));
+  assert.ok(invalid([{ id: 'root', component: 'Column', children: ['root'] }]));
+  assert.ok(invalid([{ id: 'root', component: 'Column', children: ['missing'] }]));
+  assert.ok(
+    invalid([
+      { id: 'root', component: 'Text', text: 'Hello' },
+      { id: 'plan', component: 'Text', text: 'Hidden plan' },
+    ]),
+  );
+  const previous = [
+    {
+      version: 'v0.9',
+      updateComponents: {
+        surfaceId: 'test',
+        components: [
+          { id: 'root', component: 'Column', children: ['title'] },
+          { id: 'title', component: 'Text', text: 'Old' },
+        ],
+      },
+    },
+  ];
+  const update = [
+    {
+      version: 'v0.9',
+      updateComponents: {
+        surfaceId: 'test',
+        components: [{ id: 'title', component: 'Text', text: 'New' }],
+      },
+    },
+  ];
+  assert.equal(validateBlock(JSON.stringify(update), 'test', previous).error, undefined);
+});

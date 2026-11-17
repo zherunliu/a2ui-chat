@@ -1,0 +1,9 @@
+node_modules
+dist
+outputs
+pnpm-lock.yaml
+
+test-results
+playwright-report
+
+.ref
