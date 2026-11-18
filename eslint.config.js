@@ -10,6 +10,7 @@ export default tseslint.config(
       'node_modules/**',
       'outputs/**',
       '.ref/**',
+      '.agents/**',
       'test-results/**',
       'playwright-report/**',
     ],

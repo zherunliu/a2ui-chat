@@ -23,7 +23,7 @@
     "@a2ui/web_core": "0.14.0",
     "@base-ui/react": "1.8.0",
     "@shadcn/react": "0.3.1",
-    "@yukino.js/yukino": "^0.0.21",
+    "@yukino.js/yukino": "^0.0.23",
     "ajv": "^8.20.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

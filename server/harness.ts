@@ -1,4 +1,12 @@
-import { Agent, Conversation, LLM, Permissions, Tools } from '@yukino.js/yukino';
+import {
+  Agent,
+  ConversationManager,
+  OpenAICompatClient,
+  PermissionChecker,
+  ToolRegistry,
+  type LLMClient,
+  type Message,
+} from '@yukino.js/yukino';
 import { DEFAULT_AGENT_LIMITS } from '../shared/agent';
 import type { ChatEvent, ChatRequest } from '../shared/chat-api';
 import type { Config } from './config';
@@ -6,9 +14,9 @@ import { createReadTools, type ReadToolOptions } from './read-tools';
 
 export type HarnessOptions = ReadToolOptions & {
   tools?: boolean;
-  client?: LLM.Client.LLMClient;
-  history?: Conversation.Message[];
-  onComplete?: (history: Conversation.Message[]) => void;
+  client?: LLMClient;
+  history?: Message[];
+  onComplete?: (history: Message[]) => void;
 };
 
 /** One request owns one Yukino runtime; browser history is the only retained session state. */
@@ -20,12 +28,12 @@ export async function* runHarness(
   send: (event: ChatEvent) => void,
   options: HarnessOptions = {},
 ): AsyncGenerator<string> {
-  const conversation = new Conversation.ConversationManager();
+  const conversation = new ConversationManager();
   if (options.history) conversation.appendMessages(options.history);
   conversation.appendMessages(messages.map(({ role, content }) => ({ role, content })));
   const client =
     options.client ??
-    new LLM.OpenAI.OpenAICompatClient(
+    new OpenAICompatClient(
       {
         name: 'deepseek',
         protocol: 'openai-compat',
@@ -38,13 +46,13 @@ export async function* runHarness(
     );
   client.setSystemPrompt(prompt);
   client.setMaxOutputTokens?.(12000);
-  const registry = new Tools.Registry.ToolRegistry();
+  const registry = new ToolRegistry();
   const limits = config.agentLimits ?? DEFAULT_AGENT_LIMITS;
   if (options.tools !== false)
     for (const tool of createReadTools(config, signal, send, options)) registry.register(tool);
-  const checker = new Permissions.PermissionChecker(process.cwd());
+  const checker = new PermissionChecker(process.cwd());
   checker.readOnly = true;
-  const agent = new Agent.Agent({
+  const agent = new Agent({
     client,
     registry,
     checker,

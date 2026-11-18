@@ -41,7 +41,7 @@ pnpm start      # 运行已构建的页面，仍需 API Key
 
 ## Yukino harness 与只读工具
 
-执行循环、模型流、工具调用配对、重试和上下文管理由 `@yukino.js/yukino` 0.0.21 接管。每次请求新建 Agent 和 ConversationManager，不加载 Yukino CLI 配置、项目 MCP、Hooks、Skills、自动记忆或默认工具注册表。
+执行循环、模型流、工具调用配对、重试和上下文管理由 `@yukino.js/yukino` 0.0.23 接管。每次请求新建 Agent 和 ConversationManager，不加载 Yukino CLI 配置、项目 MCP、Hooks、Skills、自动记忆或默认工具注册表。
 
 工具注册表只有以下工具：
 

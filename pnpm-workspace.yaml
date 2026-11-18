@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: true
   protobufjs: false
+minimumReleaseAgeExclude:
+  - '@yukino.js/yukino@0.0.23'

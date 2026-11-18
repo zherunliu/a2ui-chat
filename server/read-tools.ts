@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Tools } from '@yukino.js/yukino';
+import { WebFetchTool, type Tool } from '@yukino.js/yukino';
 import { z } from 'zod';
 import type { Config } from './config';
 import type { ChatEvent } from '../shared/chat-api';
@@ -32,14 +32,14 @@ export function createReadTools(
   signal: AbortSignal,
   send: (event: ChatEvent) => void,
   options: ReadToolOptions = {},
-): Tools.Tool[] {
+): Tool[] {
   let calls = 0;
   function tool(
     name: string,
     description: string,
     key: string,
     execute: (value: string) => Promise<string>,
-  ): Tools.Tool {
+  ): Tool {
     return {
       name,
       description,
@@ -157,8 +157,8 @@ export function createReadTools(
         },
       ),
     );
-  const webFetch = new Tools.WebFetch.WebFetchTool();
-  const registered: Tools.Tool[] = [webFetch, ...result];
+  const webFetch = new WebFetchTool();
+  const registered: Tool[] = [webFetch, ...result];
   // One shared budget also covers built-in tools. No default registry is ever loaded.
   return registered.map((entry) => ({
     name: entry.name,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { LLM } from '@yukino.js/yukino';
+import type { LLMClient } from '@yukino.js/yukino';
 import { createReadTools } from '../server/read-tools';
 import { runHarness } from '../server/harness';
 import type { ChatEvent } from '../shared/chat-api';
@@ -112,7 +112,7 @@ test('WebSearch sends only the public query and preserves actual search sources'
 
 test('real Yukino loop pairs tool results, continues to final text and rejects unknown delegation', async () => {
   let rounds = 0;
-  const client: LLM.Client.LLMClient = {
+  const client: LLMClient = {
     protocol: 'openai-compat',
     setSystemPrompt() {},
     async *stream(conversation, schemas) {
