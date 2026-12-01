@@ -6,6 +6,7 @@ import {
   DynamicStringSchema,
   DynamicValueSchema,
 } from '@a2ui/web_core/v0_9';
+import { useId } from 'react';
 import { z } from 'zod/v3';
 
 import { Calendar as UICalendar } from '@/components/ui/calendar';
@@ -386,11 +387,12 @@ export const SelectApi = {
 };
 
 export const Select = createComponentImplementation(SelectApi, ({ props }) => {
+  const id = useId();
   const options = toOptions(props.options);
 
   return (
     <UIField style={weightStyle(props.weight)}>
-      {props.label && <FieldLabel>{props.label}</FieldLabel>}
+      {props.label && <FieldLabel htmlFor={id}>{props.label}</FieldLabel>}
       <UISelect
         items={options}
         value={props.value != null && props.value !== '' ? String(props.value) : null}
@@ -400,7 +402,7 @@ export const Select = createComponentImplementation(SelectApi, ({ props }) => {
           }
         }}
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger id={id} className="w-full">
           <SelectValue placeholder={props.placeholder} />
         </SelectTrigger>
         <SelectContent>
