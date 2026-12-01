@@ -38,19 +38,61 @@ export function newSession(): Session {
   return { id: crypto.randomUUID(), title: '新对话', updatedAt: Date.now(), messages: [] };
 }
 
-export function loadSessions(storage: Pick<Storage, 'getItem'>) {
+const recoverableHistory = z.array(z.unknown()).transform((entries) =>
+  entries
+    .flatMap((entry) => {
+      const message = messageSchema.safeParse(entry);
+      return message.success ? [message.data] : [];
+    })
+    .slice(0, 2000),
+);
+const recoverableSession = sessionSchema.extend({ messages: recoverableHistory });
+
+export function loadSessions(storage?: Pick<Storage, 'getItem'>) {
+  const initial = newSession();
+  let data = { activeId: initial.id, sessions: [initial] };
+  let damaged: { key: string; raw: string } | undefined;
   try {
-    const saved = storage.getItem(sessionsKey);
-    const legacy = storage.getItem(storageKey);
-    const initial = newSession();
-    const data = saved
-      ? sessionsSchema.parse(JSON.parse(saved))
-      : {
-          activeId: initial.id,
-          sessions: [
-            { ...initial, messages: legacy ? historySchema.parse(JSON.parse(legacy)) : [] },
-          ],
-        };
+    const source = storage ?? window.localStorage;
+    const saved = source.getItem(sessionsKey);
+    const key = saved === null ? storageKey : sessionsKey;
+    const raw = saved ?? source.getItem(storageKey);
+    if (raw !== null) {
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (key === storageKey) {
+          const history = historySchema.safeParse(parsed);
+          if (history.success) initial.messages = history.data;
+          else {
+            damaged = { key, raw };
+            initial.messages = recoverableHistory.parse(parsed);
+          }
+        } else {
+          const valid = sessionsSchema.safeParse(parsed);
+          if (valid.success) data = valid.data;
+          else {
+            damaged = { key, raw };
+            const envelope = z.object({ sessions: z.array(z.unknown()) }).safeParse(parsed);
+            if (envelope.success) {
+              const sessions = envelope.data.sessions
+                .flatMap((item) => {
+                  const session = recoverableSession.safeParse(item);
+                  return session.success ? [session.data] : [];
+                })
+                .slice(0, 50);
+              const active = z.object({ activeId: z.string() }).safeParse(parsed);
+              if (sessions.length)
+                data = {
+                  sessions,
+                  activeId: active.success ? active.data.activeId : sessions[0].id,
+                };
+            }
+          }
+        }
+      } catch {
+        damaged = { key, raw };
+      }
+    }
     if (!data.sessions.some((session) => session.id === data.activeId))
       data.activeId = data.sessions[0].id;
     // A reload interrupts the network request. Do not leave a persisted answer permanently generating.
@@ -61,13 +103,12 @@ export function loadSessions(storage: Pick<Storage, 'getItem'>) {
           message.notices = [...(message.notices ?? []), '回复未完成，可重新生成'];
         }
       }
-    return { ...data, storageError: '', writable: true };
+    return { ...data, damaged, storageError: '', writable: true };
   } catch {
-    const initial = newSession();
     return {
-      activeId: initial.id,
-      sessions: [initial],
-      storageError: '历史记录读取失败',
+      ...data,
+      damaged,
+      storageError: '浏览器无法读取本地存储，本次对话仅在当前页面保留。',
       writable: false,
     };
   }

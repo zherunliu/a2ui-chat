@@ -245,15 +245,32 @@ test('surface-specific actions preserve sibling forms and invalid dates do not c
   expect(errors).toEqual([]);
 });
 
-test('unreadable history shows a concise error and preserves stored data', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('a2ui-chat:sessions:v1', 'broken-json');
-  });
+test('unreadable history is backed up and the repaired session survives reload', async ({
+  page,
+}) => {
+  const key = 'a2ui-chat:sessions:v1';
+  await page.addInitScript((key) => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem(key, 'broken-json');
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, key);
   await page.goto('/');
-  await expect(page.getByText('历史记录读取失败', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('a2ui-chat:sessions:v1'))).toBe(
-    'broken-json',
+  await expect(page.getByText('部分历史记录无法读取，原始数据已保留。')).toBeVisible();
+  const stored = await page.evaluate(
+    (key) => ({
+      repaired: localStorage.getItem(key)!,
+      backups: Object.keys(localStorage)
+        .filter((k) => k.startsWith(key + ':backup:'))
+        .map((k) => localStorage.getItem(k)),
+    }),
+    key,
   );
+  expect(stored.backups).toEqual(['broken-json']);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: '消息', exact: true })).toBeVisible();
+  await expect(page.getByText('部分历史记录无法读取，原始数据已保留。')).toHaveCount(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(stored.repaired);
 });
 
 import complexUi from '../fixtures/complex-a2ui.json' with { type: 'json' };

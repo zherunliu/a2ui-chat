@@ -20,7 +20,8 @@ import {
 export type UiAction = { target: string; value: A2uiClientAction; surface: unknown[] };
 
 export function useChat() {
-  const [initial] = useState(() => loadSessions(localStorage));
+  const [initial] = useState(() => loadSessions());
+  const damaged = useRef(initial.damaged);
   const [sessions, setSessions] = useState(initial.sessions);
   const [activeId, setActiveId] = useState(initial.activeId);
   const [busy, setBusy] = useState(false);
@@ -54,7 +55,16 @@ export function useChat() {
     if (!initial.writable) return;
     const save = () => {
       try {
+        if (damaged.current) {
+          const { key, raw } = damaged.current;
+          // Legacy history lives under a separate key and is already preserved.
+          if (key === sessionsKey) {
+            localStorage.setItem(`${key}:backup:${crypto.randomUUID()}`, raw);
+          }
+          damaged.current = undefined;
+        }
         localStorage.setItem(sessionsKey, JSON.stringify({ sessions, activeId }));
+        setStorageError(initial.damaged ? '部分历史记录无法读取，原始数据已保留。' : '');
       } catch {
         setStorageError('对话保存失败，请导出记录');
       }
@@ -65,7 +75,7 @@ export function useChat() {
       clearTimeout(timer);
       window.removeEventListener('pagehide', save);
     };
-  }, [sessions, activeId, busy, initial.writable]);
+  }, [sessions, activeId, busy, initial]);
 
   async function run(base: Message[], prompt: string, action?: UiAction) {
     if (abort.current || !prompt.trim()) return;

@@ -114,8 +114,15 @@ test('legacy history migrates; corrupted storage is preserved; interrupted repli
   assert.deepEqual(migrated.sessions[0].messages, old);
   assert.equal(migrated.writable, true);
   const broken = loadSessions({ getItem: () => '{broken' });
-  assert.equal(broken.writable, false);
-  assert.ok(broken.storageError);
+  assert.equal(broken.writable, true);
+  assert.deepEqual(broken.damaged, { key: sessionsKey, raw: '{broken' });
+  const blocked = loadSessions({
+    getItem: () => {
+      throw new Error('storage unavailable');
+    },
+  });
+  assert.equal(blocked.writable, false);
+  assert.ok(blocked.storageError);
   const saved = {
     activeId: 's',
     sessions: [
@@ -132,6 +139,25 @@ test('legacy history migrates; corrupted storage is preserved; interrupted repli
   });
   assert.equal(restored.sessions[0].messages[0].status, 'stopped');
   assert.match(restored.sessions[0].messages[0].notices?.[0] ?? '', /未完成/);
+});
+
+test('one invalid message does not hide valid history or prevent future saves', () => {
+  const message = { id: 'u', role: 'user', text: 'keep' };
+  const raw = JSON.stringify({
+    activeId: 'b',
+    sessions: [
+      { id: 'a', title: 'First', updatedAt: 1, messages: [message, null] },
+      { id: 'b', title: 'Second', updatedAt: 2, messages: [message] },
+    ],
+  });
+  const recovered = loadSessions({ getItem: () => raw });
+  assert.equal(recovered.writable, true);
+  assert.equal(recovered.activeId, 'b');
+  assert.deepEqual(
+    recovered.sessions.map((session) => session.messages),
+    [[message], [message]],
+  );
+  assert.deepEqual(recovered.damaged, { key: sessionsKey, raw });
 });
 
 test('editing history rolls back subsequent in-place A2UI updates', () => {
