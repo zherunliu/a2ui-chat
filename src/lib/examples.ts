@@ -1,4 +1,5 @@
 import { CATALOG_ID } from './a2ui/constants';
+import { WEATHER_ACTION, WEATHER_CITIES, WEATHER_RESULT_PATH } from '../../shared/weather-action';
 
 export function chartExample(variant: 'bar' | 'line' | 'area' | 'pie' = 'bar') {
   const surfaceId = `example-${variant}`;
@@ -83,6 +84,57 @@ export function formExample() {
     {
       version: 'v0.9',
       updateDataModel: { surfaceId, path: '/', value: { topic: 'HTTP 缓存', minutes: '30' } },
+    },
+  ];
+}
+
+export function weatherExample() {
+  const surfaceId = 'example-weather';
+  return [
+    { version: 'v0.9', createSurface: { surfaceId, catalogId: CATALOG_ID } },
+    {
+      version: 'v0.9',
+      updateComponents: {
+        surfaceId,
+        components: [
+          {
+            id: 'root',
+            component: 'Column',
+            children: ['title', 'city', 'lookup', 'result', 'source'],
+          },
+          { id: 'title', component: 'Text', variant: 'h3', text: '城市天气查询' },
+          {
+            id: 'city',
+            component: 'Select',
+            label: '城市',
+            options: Object.entries(WEATHER_CITIES).map(([value, city]) => ({
+              value,
+              label: city.label,
+            })),
+            value: { path: '/cityId' },
+          },
+          {
+            id: 'lookup',
+            component: 'Button',
+            variant: 'primary',
+            child: 'lookup-label',
+            action: {
+              event: { name: WEATHER_ACTION, context: { cityId: { path: '/cityId' } } },
+            },
+          },
+          { id: 'lookup-label', component: 'Text', text: '查询天气' },
+          { id: 'result', component: 'Text', variant: 'body', text: { path: WEATHER_RESULT_PATH } },
+          { id: 'source', component: 'Text', variant: 'caption', text: '天气数据来自 Open-Meteo' },
+        ],
+      },
+    },
+    {
+      version: 'v0.9',
+      updateDataModel: {
+        surfaceId,
+        path: '/',
+        value: { cityId: 'shanghai', weatherResult: '' },
+      },
     },
   ];
 }

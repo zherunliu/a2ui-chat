@@ -4,7 +4,9 @@ import { z } from 'zod';
 import type { A2uiClientAction } from '@a2ui/web_core/v0_9';
 import type { PermissionRequest } from '../../shared/permission';
 import { chatEventSchema, configSchema } from '../../shared/chat-api';
+import { WEATHER_ACTION } from '../../shared/weather-action';
 import { readLines } from '../../shared/stream';
+import { lookupWeather } from '../lib/weather-action';
 import {
   actionText,
   historyBefore,
@@ -73,6 +75,7 @@ export function useChat() {
     }
     const controller = new AbortController();
     abort.current = controller;
+    const isWeather = action?.value.name === WEATHER_ACTION;
     const sessionId = activeId;
     const publish = (next: Message[]) =>
       setSessions((current) =>
@@ -89,7 +92,7 @@ export function useChat() {
         ),
       );
     setBusy(true);
-    setProgress('正在回复');
+    setProgress(isWeather ? '正在查询天气' : '正在回复');
     setError('');
     const user: Message = {
       id: crypto.randomUUID(),
@@ -118,9 +121,25 @@ export function useChat() {
         )
       : base;
     let next = [...actionBase, user, assistant];
+    const applyUi = (updates: unknown[]) => {
+      if (action) {
+        next = next.map((message) =>
+          message.id === action.target
+            ? { ...message, a2ui: [...(message.a2ui ?? []), ...updates] }
+            : message,
+        );
+      } else assistant.a2ui = [...(assistant.a2ui ?? []), ...updates];
+    };
     publish(next);
     retry.current = () => void run(base, prompt, action);
     try {
+      if (action && isWeather) {
+        applyUi([await lookupWeather(action.value, controller.signal)]);
+        assistant.text = '天气已更新。';
+        assistant.status = 'complete';
+        retry.current = null;
+        return;
+      }
       const modelMessages = toModelMessages([...actionBase, user]);
       const context = modelMessages.slice(-100);
       if (context[0]?.role === 'assistant') context.shift();
@@ -163,14 +182,8 @@ export function useChat() {
             assistant.text += event.text;
             break;
           case 'ui':
-            if (action) {
-              updated = true;
-              next = next.map((message) =>
-                message.id === action.target
-                  ? { ...message, a2ui: [...(message.a2ui ?? []), ...event.messages] }
-                  : message,
-              );
-            } else assistant.a2ui = [...(assistant.a2ui ?? []), ...event.messages];
+            updated = true;
+            applyUi(event.messages);
             break;
           case 'web':
             assistant.sources = [
@@ -207,8 +220,9 @@ export function useChat() {
       retry.current = null;
     } catch (failure) {
       assistant.status = controller.signal.aborted ? 'stopped' : 'error';
+      const stoppedNotice = isWeather ? '已停止天气查询。' : '已停止生成。';
       const notice = controller.signal.aborted
-        ? '已停止生成。'
+        ? stoppedNotice
         : failure instanceof Error
           ? failure.message
           : '请求失败，请重试。';

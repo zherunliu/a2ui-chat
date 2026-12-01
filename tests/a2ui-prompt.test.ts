@@ -21,7 +21,8 @@ test('action prompt exposes only update messages and all ordinary few-shot examp
   assert.doesNotMatch(schema, /CreateSurfaceMessage|DeleteSurfaceMessage/);
   assert.match(schema, /UpdateComponentsMessage/);
   const blocks = [...systemPrompt.matchAll(/<a2ui-json>(\[[\s\S]*?)<\/a2ui-json>/g)];
-  assert.equal(blocks.length, 4);
+  assert.equal(blocks.length, 5);
+  assert.match(systemPrompt, /lookup_weather/);
   for (const block of blocks) assert.equal(validateBlock(block[1]).error, undefined);
 });
 

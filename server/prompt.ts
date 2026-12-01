@@ -1,11 +1,13 @@
 import { generateSystemPrompt } from '../src/lib/a2ui/prompt';
 import { CATALOG_ID } from '../src/lib/a2ui/constants';
+import { WEATHER_ACTION, WEATHER_CITIES, WEATHER_RESULT_PATH } from '../shared/weather-action';
 import {
   chartExample,
   formExample,
   listExample,
   tableExample,
   actionUpdateExample,
+  weatherExample,
 } from '../src/lib/examples';
 
 // Workflow adapted from yukino-dev-agent/lib/ai/a2ui/prompt.ts; business examples stay local.
@@ -16,6 +18,7 @@ Besides markdown you can render interactive UI surfaces with the A2UI v0.9 proto
 - Message order: createSurface, updateComponents, updateDataModel. Every surface needs a root component. Use a new surfaceId per reply and catalogId "${CATALOG_ID}". Ordinary follow-ups must create their own complete surface.
 - Data binding: {"path":"/x"} reads surface data; inside List templates use relative paths like {"path":"name"}. List children: {"componentId":"template-id","path":"/items"}.
 - Buttons: action.event.name identifies the action; context can contain literals or path bindings, including current form inputs. Forms must use data bindings.
+- For an interactive city weather lookup, bind the button to "${WEATHER_ACTION}" with a bound context.cityId. Supported city IDs: ${Object.keys(WEATHER_CITIES).join(', ')}. Bind a result Text to "${WEATHER_RESULT_PATH}" and initialize it to an empty string. The app calls Open-Meteo after the user clicks and supplies the result. Attribute weather data to Open-Meteo.
 - Use real user-provided or tool-returned data without inventing values. Clearly label any requested example data. Text, table cells and data values are plain text; keep markdown in the conversation.
 - Tools are read-only and their actual availability comes from the supplied tool schemas. Use WebSearch for public searches, WebFetch for public URLs, BrowserRead for rendered SPA pages, and LocalRead for local/intranet URLs. Do not claim unavailable tools or external mutations (file writes, shell execution, website form submission, sending or publishing). Do not delegate to other agents.
 - Read-only tools do not restrict local A2UI interactions: you can generate mock data when requested, render components and charts, receive this application's form actions and update the surface in place. Local UI updates are not external writes and must never be described as saving or submitting data to an external system.
@@ -38,7 +41,9 @@ export function buildSystemPrompt(action = false): string {
     ...(action ? { allowedMessages: ['UpdateComponentsMessage', 'UpdateDataModelMessage'] } : {}),
     examples: action
       ? example(actionUpdateExample())
-      : [chartExample(), formExample(), listExample(), tableExample()].map(example).join('\n'),
+      : [chartExample(), formExample(), listExample(), tableExample(), weatherExample()]
+          .map(example)
+          .join('\n'),
   });
 }
 

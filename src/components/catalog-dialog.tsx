@@ -1,12 +1,80 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { A2uiClientAction } from '@a2ui/web_core/v0_9';
 import { ChartNoAxesCombined, ListFilter, TextCursorInput } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader } from './ui/dialog';
 import { Button } from './ui/button';
 import { A2uiView } from './a2ui-view';
-import { chartExample, formExample, listExample, tableExample } from '@/lib/examples';
+import {
+  chartExample,
+  formExample,
+  listExample,
+  tableExample,
+  weatherExample,
+} from '@/lib/examples';
+import { lookupWeather } from '@/lib/weather-action';
 import schema from '@/lib/a2ui/catalog.json';
 
 const names = Object.keys(schema.components);
+const previews = [
+  ['bar', '柱状图'],
+  ['line', '折线图'],
+  ['area', '面积图'],
+  ['pie', '饼图'],
+  ['form', '表单'],
+  ['list', '列表'],
+  ['table', '表格'],
+  ['weather', '天气查询'],
+] as const;
+
+function WeatherPreview() {
+  const [messages, setMessages] = useState<unknown[]>(weatherExample);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function submit(action: A2uiClientAction, snapshot: unknown[]) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setError('');
+    try {
+      const update = await lookupWeather(action, controller.signal);
+      if (!controller.signal.aborted) setMessages([...snapshot, update]);
+    } catch (failure) {
+      if (!controller.signal.aborted) {
+        setError(failure instanceof Error ? failure.message : '天气查询失败，请重试。');
+      }
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <fieldset
+        disabled={pending}
+        aria-label="城市天气"
+        className="min-w-0 disabled:pointer-events-none"
+      >
+        <A2uiView messages={messages} onAction={submit} />
+      </fieldset>
+      {pending && (
+        <p role="status" className="demo-feedback">
+          正在查询天气…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function CatalogDialog({
   open,
   onOpenChange,
@@ -14,7 +82,7 @@ export function CatalogDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [preview, setPreview] = useState('bar');
+  const [preview, setPreview] = useState<(typeof previews)[number][0]>('bar');
   const [feedback, setFeedback] = useState('');
   const [query, setQuery] = useState('');
   return (
@@ -25,17 +93,7 @@ export function CatalogDialog({
           <DialogDescription>交互示例</DialogDescription>
         </DialogHeader>
         <div className="preview-tabs" aria-label="选择示例">
-          {(
-            [
-              ['bar', '柱状图'],
-              ['line', '折线图'],
-              ['area', '面积图'],
-              ['pie', '饼图'],
-              ['form', '表单'],
-              ['list', '列表'],
-              ['table', '表格'],
-            ] as const
-          ).map(([key, label]) => (
+          {previews.map(([key, label]) => (
             <Button
               key={key}
               size="sm"
@@ -51,19 +109,23 @@ export function CatalogDialog({
           ))}
         </div>
         <div className="catalog-preview">
-          <A2uiView
-            key={preview}
-            messages={
-              preview === 'list'
-                ? listExample()
-                : preview === 'table'
-                  ? tableExample()
-                  : preview === 'form'
-                    ? formExample()
-                    : chartExample(preview as 'bar' | 'line' | 'area' | 'pie')
-            }
-            onAction={(action) => setFeedback(`收到表单：${JSON.stringify(action.context)}`)}
-          />
+          {preview === 'weather' ? (
+            <WeatherPreview />
+          ) : (
+            <A2uiView
+              key={preview}
+              messages={
+                preview === 'list'
+                  ? listExample()
+                  : preview === 'table'
+                    ? tableExample()
+                    : preview === 'form'
+                      ? formExample()
+                      : chartExample(preview)
+              }
+              onAction={(action) => setFeedback(`收到表单：${JSON.stringify(action.context)}`)}
+            />
+          )}
           {feedback && (
             <p className="demo-feedback" role="status">
               {feedback}

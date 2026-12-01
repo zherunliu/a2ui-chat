@@ -1,5 +1,6 @@
 import express from 'express';
 import { createChatRouter } from './chat-route';
+import { handleWeatherAction } from './weather-action';
 import type { Config } from './config';
 
 export function createApp(config: Config) {
@@ -27,6 +28,7 @@ export function createApp(config: Config) {
       webSupported: config.webSupported,
     }),
   );
+  app.post('/api/ui-actions', handleWeatherAction);
   app.use('/api', createChatRouter(config));
   app.use('/api', (_req, res) => res.status(404).json({ error: '接口不存在。' }));
   app.use(

@@ -1,5 +1,59 @@
 import { test, expect } from '@playwright/test';
-import { formExample } from '../../src/lib/examples';
+import { formExample, weatherExample } from '../../src/lib/examples';
+
+test('model-generated weather card submits the selected city to a business API', async ({
+  page,
+}) => {
+  await page.route('**/api/config', (route) =>
+    route.fulfill({ json: { model: 'test', configured: true, webSupported: true } }),
+  );
+  let chatCalls = 0;
+  await page.route('**/api/chat', (route) => {
+    chatCalls++;
+    return route.fulfill({
+      contentType: 'application/x-ndjson',
+      body:
+        [
+          { type: 'text', text: '请选择要查询的城市。' },
+          { type: 'ui', messages: weatherExample() },
+          { type: 'done' },
+        ]
+          .map((event) => JSON.stringify(event))
+          .join('\n') + '\n',
+    });
+  });
+  await page.route('**/api/ui-actions', (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      name: 'lookup_weather',
+      surfaceId: 'example-weather',
+      context: { cityId: 'shenzhen' },
+    });
+    return route.fulfill({
+      json: {
+        version: 'v0.9',
+        updateDataModel: {
+          surfaceId: 'example-weather',
+          path: '/weatherResult',
+          value: '深圳 · 气温 24.5 °C',
+        },
+      },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: '消息', exact: true }).fill('生成一个天气查询卡片');
+  await page.getByRole('button', { name: '发送消息' }).click();
+  const surface = page.getByRole('group', { name: '交互界面' });
+  await surface.getByRole('combobox').click();
+  await page.getByRole('option', { name: '深圳' }).click();
+  await surface.getByRole('button', { name: '查询天气' }).click();
+  await expect(surface.getByText('深圳 · 气温 24.5 °C')).toBeVisible();
+  expect(chatCalls).toBe(1);
+  await page.reload();
+  await expect(surface.getByRole('combobox').locator('[data-slot=select-value]')).toHaveText(
+    '深圳',
+  );
+  await expect(surface.getByText('深圳 · 气温 24.5 °C')).toBeVisible();
+});
 
 test('form edits survive in-place updates and reload, with current values sent to the model', async ({
   page,
