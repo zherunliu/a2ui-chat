@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   ArrowDown,
+  ArrowUpRight,
   Plus,
   Square,
   RotateCcw,
@@ -107,7 +108,7 @@ export default function App() {
                   >
                     <Icon size={17} />
                     <span>{suggestion.label}</span>
-                    <span className="suggestion-arrow">↗</span>
+                    <ArrowUpRight size={14} className="suggestion-arrow" aria-hidden="true" />
                   </button>
                 );
               })}
