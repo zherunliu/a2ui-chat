@@ -36,6 +36,38 @@
   --radius-2xl: 20px;
 }
 :root {
+  color-scheme: light;
+  --shell: #f7f3fa;
+  --sidebar: #fdfbff;
+  --panel: #fffdff;
+  --panel-mid: #faf6fc;
+  --surface: #f2ebf6;
+  --border: #e4dbe9;
+  --line: #ece3f1;
+  --ink: #281d39;
+  --muted-foreground: #554564;
+  --faint: #665574;
+  --accent: #5c4475;
+  --accent-wash: #f5edf9;
+  --primary: #eee3f6;
+  --primary-text: #33204b;
+  --glow: #f5edf9;
+  --shadow: #46286614;
+  --code-bg: #fbf7fc;
+  --error: #a73548;
+  --warning: #845317;
+  --success: #29715b;
+  --chart-1: #5c4475;
+  --chart-2: #7855a9;
+  --chart-3: #267465;
+  --chart-4: #9c4c83;
+  --chart-5: #a4632a;
+  --secondary: var(--surface);
+  --muted: var(--surface);
+  --foreground: var(--ink);
+  --radius: 12px;
+}
+:root.dark {
   color-scheme: dark;
   --shell: #14111d;
   --sidebar: #1b1727;
@@ -62,10 +94,6 @@
   --chart-3: #8fd7c5;
   --chart-4: #eaa9cd;
   --chart-5: #e9c17f;
-  --secondary: var(--surface);
-  --muted: var(--surface);
-  --foreground: var(--ink);
-  --radius: 12px;
 }
 @layer base {
   * {
