@@ -1,5 +1,6 @@
-export const A2UI_OPEN_TAG = '<a2ui-json>';
-export const A2UI_CLOSE_TAG = '</a2ui-json>';
+import { A2UI_CLOSE_TAG, A2UI_OPEN_TAG } from '../constants';
+
+export { A2UI_CLOSE_TAG, A2UI_OPEN_TAG };
 
 export const A2UI_INFERENCE_OPEN_TAG = '<a2ui>';
 export const A2UI_INFERENCE_CLOSE_TAG = '</a2ui>';
