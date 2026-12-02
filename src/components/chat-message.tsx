@@ -81,6 +81,7 @@ interface ChatMessageProps {
   busy: boolean;
   generating: boolean;
   progress: string;
+  weatherStatus: { status: 'pending' } | { status: 'error'; message: string } | null;
   canRegenerate: boolean;
   onRegenerate: () => void;
   onEdit: (text: string) => void;
@@ -91,6 +92,7 @@ export function ChatMessage({
   busy,
   generating,
   progress,
+  weatherStatus,
   canRegenerate,
   onRegenerate,
   onEdit,
@@ -184,6 +186,16 @@ export function ChatMessage({
                     </Suspense>
                   </RenderBoundary>
                 </fieldset>
+                {weatherStatus?.status === 'pending' && (
+                  <p className="demo-feedback" role="status">
+                    正在查询天气…
+                  </p>
+                )}
+                {weatherStatus?.status === 'error' && (
+                  <p className="notice" role="alert">
+                    {weatherStatus.message}
+                  </p>
+                )}
                 <details className="source-details">
                   <summary>查看界面数据</summary>
                   <pre>{JSON.stringify(m.a2ui, null, 2)}</pre>

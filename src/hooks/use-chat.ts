@@ -1,7 +1,7 @@
 import { replaceSurfaceMessages } from '../lib/a2ui/action';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import type { A2uiClientAction } from '@a2ui/web_core/v0_9';
+import type { A2uiClientAction, A2uiMessage } from '@a2ui/web_core/v0_9';
 import type { PermissionRequest } from '../../shared/permission';
 import { chatEventSchema, configSchema } from '../../shared/chat-api';
 import { WEATHER_ACTION } from '../../shared/weather-action';
@@ -17,7 +17,9 @@ import {
   type Message,
 } from '../lib/chat';
 
-export type UiAction = { target: string; value: A2uiClientAction; surface: unknown[] };
+export type UiAction = { target: string; value: A2uiClientAction; surface: A2uiMessage[] };
+type WeatherStatus =
+  { target: string; status: 'pending' } | { target: string; status: 'error'; message: string };
 
 export function useChat() {
   const [initial] = useState(() => loadSessions());
@@ -26,6 +28,7 @@ export function useChat() {
   const [activeId, setActiveId] = useState(initial.activeId);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('正在回复');
+  const [weatherStatus, setWeatherStatus] = useState<WeatherStatus | null>(null);
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState(initial.storageError);
   const [config, setConfig] = useState<z.infer<typeof configSchema>>();
@@ -77,15 +80,60 @@ export function useChat() {
     };
   }, [sessions, activeId, busy, initial]);
 
+  async function runWeather(action: UiAction) {
+    const controller = new AbortController();
+    abort.current = controller;
+    const { target } = action;
+    setBusy(true);
+    setWeatherStatus({ target, status: 'pending' });
+    try {
+      const update = await lookupWeather(action.value, controller.signal);
+      if (controller.signal.aborted) return;
+      // Append the clicked surface's current input snapshot and result without rebuilding siblings.
+      const snapshot = action.surface.at(-1);
+      const updates =
+        snapshot && 'updateDataModel' in snapshot && snapshot.updateDataModel.path === '/'
+          ? [snapshot, update]
+          : [update];
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === activeId
+            ? {
+                ...session,
+                updatedAt: Date.now(),
+                messages: session.messages.map((message) =>
+                  message.id === target && message.a2ui
+                    ? { ...message, a2ui: [...message.a2ui, ...updates] }
+                    : message,
+                ),
+              }
+            : session,
+        ),
+      );
+    } catch (failure) {
+      if (!controller.signal.aborted) {
+        setWeatherStatus({
+          target,
+          status: 'error',
+          message: failure instanceof Error ? failure.message : '天气查询失败，请重试。',
+        });
+      }
+    } finally {
+      setWeatherStatus((current) => (current?.status === 'pending' ? null : current));
+      abort.current = null;
+      setBusy(false);
+    }
+  }
+
   async function run(base: Message[], prompt: string, action?: UiAction) {
     if (abort.current || !prompt.trim()) return;
+    if (action?.value.name === WEATHER_ACTION) return runWeather(action);
     if (base.length >= 1998) {
       setError('当前会话已达记录上限，请新建对话。');
       return;
     }
     const controller = new AbortController();
     abort.current = controller;
-    const isWeather = action?.value.name === WEATHER_ACTION;
     const sessionId = activeId;
     const publish = (next: Message[]) =>
       setSessions((current) =>
@@ -102,7 +150,7 @@ export function useChat() {
         ),
       );
     setBusy(true);
-    setProgress(isWeather ? '正在查询天气' : '正在回复');
+    setProgress('正在回复');
     setError('');
     const user: Message = {
       id: crypto.randomUUID(),
@@ -143,13 +191,6 @@ export function useChat() {
     publish(next);
     retry.current = () => void run(base, prompt, action);
     try {
-      if (action && isWeather) {
-        applyUi([await lookupWeather(action.value, controller.signal)]);
-        assistant.text = '天气已更新。';
-        assistant.status = 'complete';
-        retry.current = null;
-        return;
-      }
       const modelMessages = toModelMessages([...actionBase, user]);
       const context = modelMessages.slice(-100);
       if (context[0]?.role === 'assistant') context.shift();
@@ -230,9 +271,8 @@ export function useChat() {
       retry.current = null;
     } catch (failure) {
       assistant.status = controller.signal.aborted ? 'stopped' : 'error';
-      const stoppedNotice = isWeather ? '已停止天气查询。' : '已停止生成。';
       const notice = controller.signal.aborted
-        ? stoppedNotice
+        ? '已停止生成。'
         : failure instanceof Error
           ? failure.message
           : '请求失败，请重试。';
@@ -285,6 +325,7 @@ export function useChat() {
     activeId,
     busy,
     progress,
+    weatherStatus,
     error,
     storageError,
     config,

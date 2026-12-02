@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { formExample, weatherExample } from '../../src/lib/examples';
 
-test('model-generated weather card submits the selected city to a business API', async ({
+test('model-generated weather card refreshes in place without adding chat messages', async ({
   page,
 }) => {
   await page.route('**/api/config', (route) =>
     route.fulfill({ json: { model: 'test', configured: true, webSupported: true } }),
   );
   let chatCalls = 0;
+  let weatherCalls = 0;
   await page.route('**/api/chat', (route) => {
     chatCalls++;
     return route.fulfill({
@@ -28,6 +29,9 @@ test('model-generated weather card submits the selected city to a business API',
       surfaceId: 'example-weather',
       context: { cityId: 'shenzhen' },
     });
+    if (++weatherCalls === 1) {
+      return route.fulfill({ status: 502, json: { error: '暂时无法获取天气，请重试。' } });
+    }
     return route.fulfill({
       json: {
         version: 'v0.9',
@@ -45,14 +49,28 @@ test('model-generated weather card submits the selected city to a business API',
   const surface = page.getByRole('group', { name: '交互界面' });
   await surface.getByRole('combobox').click();
   await page.getByRole('option', { name: '深圳' }).click();
-  await surface.getByRole('button', { name: '查询天气' }).click();
+  const query = surface.getByRole('button', { name: '查询天气' });
+  const messages = page.locator('.messages > article');
+  await query.click();
+  await page.getByRole('alert').filter({ hasText: '暂时无法获取天气，请重试。' }).waitFor();
+  await expect(messages).toHaveCount(2);
+  await query.click();
   await expect(surface.getByText('深圳 · 气温 24.5 °C')).toBeVisible();
+  await expect(messages).toHaveCount(2);
+  expect(weatherCalls).toBe(2);
   expect(chatCalls).toBe(1);
+  await page.getByRole('textbox', { name: '消息', exact: true }).fill('未提交草稿');
+  const recorded = JSON.parse((await page.locator('.source-details pre').textContent()) ?? '[]');
+  expect(recorded.slice(-2)).toMatchObject([
+    { updateDataModel: { path: '/', value: { cityId: 'shenzhen', weatherResult: '' } } },
+    { updateDataModel: { path: '/weatherResult', value: '深圳 · 气温 24.5 °C' } },
+  ]);
   await page.reload();
   await expect(surface.getByRole('combobox').locator('[data-slot=select-value]')).toHaveText(
     '深圳',
   );
   await expect(surface.getByText('深圳 · 气温 24.5 °C')).toBeVisible();
+  await expect(messages).toHaveCount(2);
 });
 
 test('form edits survive in-place updates and reload, with current values sent to the model', async ({

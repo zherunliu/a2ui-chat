@@ -17,6 +17,7 @@ import { SessionDialog } from './components/session-dialog';
 import { suggestions } from './lib/examples';
 import { useChat } from './hooks/use-chat';
 import { PermissionDialog } from './components/permission-dialog';
+import { WEATHER_ACTION } from '../shared/weather-action';
 
 export default function App() {
   const chat = useChat();
@@ -25,9 +26,11 @@ export default function App() {
   const tail = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const weatherPending = chat.weatherStatus?.status === 'pending';
+  const generating = chat.busy && !weatherPending;
   useEffect(() => {
     if (follow) tail.current?.scrollIntoView({ behavior: 'instant', block: 'end' });
-  }, [chat.messages, chat.busy, follow]);
+  }, [chat.messages, generating, follow]);
   useEffect(() => {
     if (input.current) {
       input.current.style.height = 'auto';
@@ -35,8 +38,8 @@ export default function App() {
     }
   }, [draft]);
   useEffect(() => {
-    if (!chat.busy) input.current?.focus();
-  }, [chat.busy]);
+    if (!generating) input.current?.focus();
+  }, [generating]);
   function send() {
     if (!draft.trim() || chat.busy) return;
     setFollow(true);
@@ -121,8 +124,11 @@ export default function App() {
                 key={message.id}
                 message={message}
                 busy={chat.busy}
-                generating={chat.busy && index === chat.messages.length - 1}
+                generating={generating && index === chat.messages.length - 1}
                 progress={chat.progress}
+                weatherStatus={
+                  chat.weatherStatus?.target === message.id ? chat.weatherStatus : null
+                }
                 canRegenerate={chat.canRegenerate && index === chat.messages.length - 1}
                 onRegenerate={() => {
                   setFollow(true);
@@ -133,7 +139,7 @@ export default function App() {
                   chat.resend(index, text);
                 }}
                 onAction={(action) => {
-                  setFollow(true);
+                  if (action.value.name !== WEATHER_ACTION) setFollow(true);
                   void chat.run(chat.messages, '已提交操作', action);
                 }}
               />
@@ -212,7 +218,7 @@ export default function App() {
                 type="button"
                 className="send-button"
                 size="icon"
-                aria-label="停止生成"
+                aria-label={weatherPending ? '停止天气查询' : '停止生成'}
                 onClick={chat.stop}
               >
                 <Square size={14} fill="currentColor" />

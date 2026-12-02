@@ -5,6 +5,7 @@ import {
   A2uiMessageListSchema,
   MessageProcessor,
   type A2uiClientAction,
+  type A2uiMessage,
   type SurfaceModel,
 } from '@a2ui/web_core/v0_9';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +17,7 @@ function SurfaceContent({
   onAction,
 }: {
   messages: unknown[];
-  onAction: (action: A2uiClientAction, snapshot: unknown[]) => void;
+  onAction: (action: A2uiClientAction, snapshot: A2uiMessage[]) => void;
 }) {
   const callback = useRef(onAction);
   callback.current = onAction;
@@ -66,9 +67,9 @@ function SurfaceContent({
     const created = processor.onSurfaceCreated(refresh);
     const deleted = processor.onSurfaceDeleted(refresh);
     try {
-      processor.processMessages(
-        A2uiMessageListSchema.parse(messages.slice(current.applied.length)),
-      );
+      const incoming = A2uiMessageListSchema.parse(messages.slice(current.applied.length));
+      // The processor mutates data model values in place. Keep the recorded messages separate.
+      processor.processMessages(structuredClone(incoming));
       current.applied = messages.slice();
       refresh();
     } catch {
@@ -107,7 +108,7 @@ function SurfaceContent({
 
 export function A2uiView(props: {
   messages: unknown[];
-  onAction: (action: A2uiClientAction, snapshot: unknown[]) => void;
+  onAction: (action: A2uiClientAction, snapshot: A2uiMessage[]) => void;
 }) {
   return (
     <RenderBoundary resetKey={props.messages}>
