@@ -99,7 +99,7 @@ export function ChatMessage({
       {m.role === 'assistant' && (
         <div className="assistant-label">
           <Mark small />
-          <span>助手</span>
+          <span>assistant</span>
         </div>
       )}
       <div className="message-body">

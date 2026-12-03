@@ -51,9 +51,9 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <a className="brand" href="/" aria-label="对话首页">
+        <a className="brand" href="/" aria-label="Chat 首页">
           <Mark />
-          <span>对话</span>
+          <span>Chat</span>
         </a>
         <div className="header-actions">
           <CatalogLauncher />
@@ -96,7 +96,7 @@ export default function App() {
             <div className="welcome-symbol">
               <Mark />
             </div>
-            <h1>从一个问题开始。</h1>
+            <h1>Start from a question</h1>
 
             <div className="suggestions">
               {suggestions.map((suggestion, index) => {
