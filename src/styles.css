@@ -154,44 +154,14 @@
   font-weight: 600;
 }
 .mark {
-  display: inline-flex;
+  display: block;
   flex: none;
-  justify-content: center;
-  align-items: center;
-  gap: 0.22em;
   width: 36px;
   height: 36px;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
-  border-radius: 10px;
-  background: var(--accent-wash);
-  color: var(--accent);
-  font-size: 20px;
-}
-.mark i {
-  display: block;
-  width: 0.25em;
-  height: 0.8em;
-  border: 0.09em solid currentColor;
-}
-.mark i:first-child {
-  border-right: 0;
-  border-radius: 3px 0 0 3px;
-}
-.mark i:last-child {
-  border-left: 0;
-  border-radius: 0 3px 3px 0;
-}
-.mark b {
-  width: 0.16em;
-  height: 0.16em;
-  border-radius: 50%;
-  background: currentColor;
 }
 .mark-small {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
-  font-size: 12px;
 }
 .header-actions {
   display: flex;
@@ -229,8 +199,6 @@
 .welcome-symbol .mark {
   width: 52px;
   height: 52px;
-  border-radius: 13px;
-  font-size: 28px;
 }
 .welcome h1 {
   font-weight: 730;

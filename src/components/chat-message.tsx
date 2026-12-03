@@ -19,13 +19,7 @@ import type { UiAction } from '../hooks/use-chat';
 const A2uiView = lazy(() => import('./a2ui-view').then((module) => ({ default: module.A2uiView })));
 
 export function Mark({ small = false }: { small?: boolean }) {
-  return (
-    <span className={`mark ${small ? 'mark-small' : ''}`} aria-hidden="true">
-      <i />
-      <b />
-      <i />
-    </span>
-  );
+  return <img className={small ? 'mark mark-small' : 'mark'} src="/favicon.svg" alt="" />;
 }
 function CopyButton({ text, label = '复制回复' }: { text: string; label?: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
