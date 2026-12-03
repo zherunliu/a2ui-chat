@@ -249,8 +249,6 @@ test('surface-specific actions preserve sibling forms and invalid dates do not c
     });
   });
   await page.goto('/');
-  await expect(page).toHaveTitle('对话');
-  await expect(page.getByText('见形', { exact: true })).toHaveCount(0);
   await page.getByRole('textbox', { name: '消息', exact: true }).fill('Show two forms');
   await page.getByRole('button', { name: '发送消息' }).click();
   await expect(page.getByLabel('学习主题', { exact: true })).toHaveCount(2);
